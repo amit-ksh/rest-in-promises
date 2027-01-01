@@ -1,0 +1,134 @@
+{
+  "user": "amit-ksh",
+  "asOf": "2026-12-31T21:29:24.239Z",
+  "quietDays": 21,
+  "made": 38,
+  "rows": [
+    {
+      "name": "admin-datareel",
+      "url": "https://github.com/amit-ksh/admin-datareel",
+      "description": null,
+      "commits": 64,
+      "first": "2025-12-15T05:37:14Z",
+      "last": "2026-05-07T09:02:31Z",
+      "lastWords": "feat: improve table layout and formatting for email templates"
+    },
+    {
+      "name": "webmcp-audio-studio",
+      "url": "https://github.com/amit-ksh/webmcp-audio-studio",
+      "description": null,
+      "commits": 42,
+      "first": "2026-08-30T04:15:19Z",
+      "last": "2026-09-02T04:05:47Z",
+      "lastWords": "feat(brand): add custom AI SaaS SVG logo system with multi-font support"
+    },
+    {
+      "name": "archforge",
+      "url": "https://github.com/amit-ksh/archforge",
+      "description": null,
+      "commits": 32,
+      "first": "2026-08-29T10:51:06Z",
+      "last": "2026-09-03T15:03:17Z",
+      "lastWords": "feat: redesign welcome screen to minimal UI and remove favicon"
+    },
+    {
+      "name": "dev-webmcp",
+      "url": "https://github.com/amit-ksh/dev-webmcp",
+      "description": "Development-only WebMCP browser utility for bounded AI-agent inspection, debugging, interaction, and testing.",
+      "commits": 9,
+      "first": "2026-09-03T05:12:06Z",
+      "last": "2026-09-03T18:10:45Z",
+      "lastWords": "fix: tolerate WebMCP hosts without execution signals"
+    },
+    {
+      "name": "skill-browser",
+      "url": "https://github.com/amit-ksh/skill-browser",
+      "description": null,
+      "commits": 27,
+      "first": "2026-08-29T14:23:42Z",
+      "last": "2026-09-03T19:10:14Z",
+      "lastWords": "feat(webmcp): enable devtools in production"
+    },
+    {
+      "name": "veyd",
+      "url": "https://github.com/amit-ksh/veyd",
+      "description": null,
+      "commits": 45,
+      "first": "2026-09-27T05:42:42Z",
+      "last": "2026-10-03T23:37:38Z",
+      "lastWords": "fix: repair handbook snapshots and empty chat responses"
+    },
+    {
+      "name": "kiro-jp",
+      "url": "https://github.com/amit-ksh/kiro-jp",
+      "description": "Learn it. Use it. Remember it.",
+      "commits": 99,
+      "first": "2026-10-13T16:06:38Z",
+      "last": "2026-10-23T22:50:03Z",
+      "lastWords": "Point the landing download at the 0.2.16 APK"
+    },
+    {
+      "name": "emote-exchange",
+      "url": "https://github.com/amit-ksh/emote-exchange",
+      "description": null,
+      "commits": 50,
+      "first": "2026-10-27T16:57:42Z",
+      "last": "2026-11-02T16:26:48Z",
+      "lastWords": "H6.1: document complete local setup"
+    },
+    {
+      "name": "hush",
+      "url": "https://github.com/amit-ksh/hush",
+      "description": null,
+      "commits": 21,
+      "first": "2026-11-20T12:11:34Z",
+      "last": "2026-11-21T16:46:51Z",
+      "lastWords": "Fix pauses on pointer-lock loss and low camera fps, free mouse look, darker sides, direct API key input"
+    },
+    {
+      "name": "plinth",
+      "url": "https://github.com/amit-ksh/plinth",
+      "description": "Find discount stacks that sell Shopify products below cost, before the sale goes live. Built on Relate.",
+      "commits": 34,
+      "first": "2026-11-22T17:41:29Z",
+      "last": "2026-11-29T17:15:09Z",
+      "lastWords": "Merge ux-pass-3: margin leaks naming, onboarding, fix list sheet, hosted agent link, usage and live impact"
+    },
+    {
+      "name": "daily-peak",
+      "url": "https://github.com/amit-ksh/daily-peak",
+      "description": "A new 3D obstacle climb in your subreddit every day. Built with Devvit Web + three.js for Reddit's Daily Games hackathon.",
+      "commits": 2,
+      "first": "2026-12-02T17:18:49Z",
+      "last": "2026-12-02T18:35:39Z",
+      "lastWords": "Fix ghost codes, keep each post's own day, vary daily pieces"
+    },
+    {
+      "name": "kanta",
+      "url": "https://github.com/amit-ksh/kanta",
+      "description": "Kanta: freight bill audit agent on WhatsApp (Hindi + English), built on SIE",
+      "commits": 16,
+      "first": "2026-12-01T04:31:28Z",
+      "last": "2026-12-03T12:56:05Z",
+      "lastWords": "Login wall: signed sessions on the API, same-origin proxy and login page on the web"
+    },
+    {
+      "name": "lumen",
+      "url": "https://github.com/amit-ksh/lumen",
+      "description": "Lumen: agentless, payload-free network visibility for medical-device labs, with a QNX 8.0 synthetic bedside device (QNX Global Hackathon 2026)",
+      "commits": 414,
+      "first": "2026-11-04T19:03:12Z",
+      "last": "2026-12-03T15:08:16Z",
+      "lastWords": "docs(submission): demo video link and Lumen logo images"
+    },
+    {
+      "name": "netlify-unwrapped",
+      "url": "https://github.com/amit-ksh/netlify-unwrapped",
+      "description": null,
+      "commits": 12,
+      "first": "2026-12-04T10:50:17Z",
+      "last": "2026-12-04T18:47:10Z",
+      "lastWords": "Home: background music toggle, side-by-side create form and lists, remove demo button"
+    }
+  ]
+}
