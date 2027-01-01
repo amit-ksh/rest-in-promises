@@ -1,5 +1,5 @@
 {
-  "name": "dead-by-quitters-day",
+  "name": "rest-in-promises",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -15,8 +15,10 @@
     "e2e": "node scripts/e2e.mjs",
     "keygen": "node scripts/keygen.mjs",
     "graveyard": "node scripts/graveyard.mjs",
+    "cardart": "node scripts/cardart.mjs",
     "sprites": "node scripts/sheet.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "deploy": "node scripts/cloudflare.mjs"
   },
   "dependencies": {
     "@fontsource/jersey-20": "^6.0.1",
@@ -29,11 +31,13 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

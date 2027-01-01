@@ -21,16 +21,23 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function solana(secret: string): Ledger {
   const sponsor = keysFrom(readSecret(secret));
   const cluster = env.SOLANA_CLUSTER || 'devnet';
-  const url = env.SOLANA_RPC_URL || `https://api.${cluster}.solana.com`;
+  // One or more servers, separated by commas. When one fails, the next one is asked.
+  const urls = (env.SOLANA_RPC_URL || `https://api.${cluster}.solana.com`).split(',').map((u) => u.trim()).filter(Boolean);
+  let turn = 0;
   async function rpc<T>(method: string, params: unknown[]): Promise<T> {
     for (let tries = 0; ; tries++) {
-      const res = await fetch(url, {
+      const last = tries >= Math.max(3, urls.length);
+      const res = await fetch(urls[turn % urls.length], {
         method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(12_000),
-      });
-      if (res.status === 429 && tries < 3) { await wait(500 * 2 ** tries); continue; }
-      const body = (await res.json().catch(() => null)) as { result?: T; error?: { message: string } } | null;
-      if (!body || body.error || !res.ok) throw new Trouble(`Solana said no: ${body?.error?.message ?? res.status}`, 502);
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8_000),
+      }).catch(() => null);
+      const body = (await res?.json().catch(() => null)) as { result?: T; error?: { message: string } } | null;
+      if (!last && (!res?.ok || !body)) {
+        if (urls.length > 1) turn++;
+        if (urls.length === 1 && res?.status !== 429) throw new Trouble(`Solana said no: ${body?.error?.message ?? res?.status ?? 'no answer'}`, 502);
+        await wait(urls.length > 1 ? 150 * (tries + 1) : 500 * 2 ** tries); continue;
+      }
+      if (!body || body.error || !res?.ok) throw new Trouble(`Solana said no: ${body?.error?.message ?? res?.status ?? 'no answer'}`, 502);
       return body.result as T;
     }
   }
@@ -93,21 +100,24 @@ function practice(): Ledger {
   };
 }
 
-type Cache = { ledger: Ledger; game: Game; last?: string; readAt: number; recent: number[]; busy?: Promise<void> };
+type Cache = { ledger: Ledger; game: Game; last?: string; readAt: number; recent: number[]; seen: Set<string> };
 // Kept on globalThis so that every route in one server shares it.
 const box = globalThis as unknown as { __dbqd?: Cache };
 
 function cache(): Cache {
   if (!box.__dbqd) {
-    if (!env.SPONSOR_SECRET_KEY && env.VERCEL) throw new Trouble('SPONSOR_SECRET_KEY is not set on this deployment.', 503);
-    box.__dbqd = { ledger: env.SPONSOR_SECRET_KEY ? solana(env.SPONSOR_SECRET_KEY) : practice(), game: new Map(), readAt: 0, recent: [] };
+    if (!env.SPONSOR_SECRET_KEY && (env.VERCEL || globalThis.navigator?.userAgent === 'Cloudflare-Workers')) throw new Trouble('SPONSOR_SECRET_KEY is not set on this deployment.', 503);
+    box.__dbqd = { ledger: env.SPONSOR_SECRET_KEY ? solana(env.SPONSOR_SECRET_KEY) : practice(), game: new Map(), readAt: 0, recent: [], seen: new Set() };
   }
   return box.__dbqd;
 }
 
 async function refresh(c: Cache) {
-  const rows = await c.ledger.since(c.last);
-  for (const row of rows) {
+  // Two visitors can read at the same moment. Cloudflare does not let one request wait for another's
+  // network call, so both read, and every row is counted once.
+  for (const row of await c.ledger.since(c.last)) {
+    if (c.seen.has(row.sig)) continue;
+    c.seen.add(row.sig);
     const move = row.memo && decode(row.memo, c.ledger.sponsor.id);
     if (move) apply(c.game, move, row.at, row.sig);
     c.recent.push(row.at);
@@ -122,8 +132,7 @@ export async function load(maxAge = 6000): Promise<Cache> {
   const c = cache();
   if (c.ledger.mode === 'practice') maxAge = 0;
   if (Date.now() - c.readAt > maxAge) {
-    c.busy ??= refresh(c).finally(() => { c.busy = undefined; });
-    try { await c.busy; } catch (e) {
+    try { await refresh(c); } catch (e) {
       // Slightly old news is better than an error page.
       if (!c.readAt) throw e;
     }

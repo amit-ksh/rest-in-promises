@@ -82,9 +82,9 @@ export function Garden({ first, focus, inviter, old }: Props) {
   useEffect(() => { if (mode === 'form' && spot !== undefined) stage.current!.lookAtSpot(spot); }, [mode, spot]);
   useEffect(() => { if (open) panel.current?.focus({ preventScroll: true }); }, [open, selected, grave]);
   useEffect(() => {
-    if (!selected) { document.title = 'Dead by Quitter’s Day'; return; }
+    if (!selected) { document.title = 'Rest in Promises'; return; }
     let live = true;
-    fetch(`/api/player/${selected}`).then((r) => r.json()).then((d: { player: Detail | null }) => { if (live && d.player) { setDetail(d.player); document.title = `${d.player.name} | Dead by Quitter’s Day`; } }).catch(() => {});
+    fetch(`/api/player/${selected}`).then((r) => r.json()).then((d: { player: Detail | null }) => { if (live && d.player) { setDetail(d.player); document.title = `${d.player.name} | Rest in Promises`; } }).catch(() => {});
     return () => { live = false; };
   }, [selected, s.version]);
   useEffect(() => {
@@ -106,7 +106,7 @@ export function Garden({ first, focus, inviter, old }: Props) {
       <canvas ref={canvas} tabIndex={0} role="img" aria-label={`The garden. ${s.alive} resolutions alive, ${s.dead} dead. Use the arrow keys to walk and Enter to look closer, or open the list of everyone.`} />
       {intro && (
         <section className="intro">
-          <h1>Dead by Quitter&rsquo;s Day</h1>
+          <h1>Rest in Promises</h1>
           <div className="paper stack">
             {dare ? <p className="lede">{dare.name} dares you. {dare.alive ? `Their ${dare.kind} is on day ${dare.days}.` : 'Their plant is already dead.'} Plant your own resolution next to it, water it every day, and see who lasts.</p>
               : <p className="lede">One garden for everyone&rsquo;s 2027 resolutions. Yours starts as a twig and grows every day you keep it. Miss a day and it becomes a tombstone.</p>}

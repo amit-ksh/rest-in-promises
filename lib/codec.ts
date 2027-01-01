@@ -6,6 +6,7 @@ import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
 import { MOVES, type Payload } from './game';
 
+// Short for the app's first name, Dead by Quitter's Day. Records already on Solana carry it, so it stays.
 const TAG = 'DBQD1';
 const utf8 = new TextEncoder();
 

@@ -20,7 +20,9 @@ export async function getState(): Promise<State> {
 }
 
 export async function getPlayer(id: string): Promise<{ player: Detail | null; now: number; cluster: string }> {
-  const { ledger, game } = await load();
+  let { ledger, game } = await load();
+  // A new plant may have been written through another server a moment ago.
+  if (!game.has(id)) ({ ledger, game } = await load(1000));
   const now = ledger.now();
   const all = views(game, now, hidden());
   const v = all.find((p) => p.id === id);
@@ -61,7 +63,7 @@ export async function suggest(raw: unknown): Promise<Carving> {
 const hits = new Map<string, number[]>();
 /** A light brake for each server. DAILY_CAP is the limit that protects the wallet. */
 export function limit(req: Request, kind: string, max: number) {
-  const key = `${kind}:${(req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim()}`;
+  const key = `${kind}:${(req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? 'local').split(',')[0].trim()}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < 600_000);
   if (recent.length >= max) throw new Trouble('Slow down. Try again in a few minutes.', 429);

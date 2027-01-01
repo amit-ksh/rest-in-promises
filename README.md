@@ -1,4 +1,4 @@
-# Dead by Quitter's Day
+# Rest in Promises
 
 One shared pixel garden for everyone's 2027 resolutions. Yours starts as a young twig and grows every day you keep it. On a day you have not watered it yet, it dries out. Miss a day and it becomes a tombstone on the same spot.
 
@@ -6,6 +6,8 @@ One shared pixel garden for everyone's 2027 resolutions. Yours starts as a young
 - **Post updates.** Each day you water, you can add a short line that appears above your plant.
 - **Hide your resolution.** Your browser locks it, and only you can read it until you reveal it.
 - **Add your X handle** and dare friends. Their plants grow next to yours.
+
+**Play it:** https://rest-in-promises.amit-ksh.workers.dev
 
 Built for the [DEV New Year Challenge](https://dev.to/challenges/new-year-2026-12-30). Quitter's Day is the second Friday of January, which is 8 January in 2027.
 
@@ -28,7 +30,8 @@ Open http://localhost:3000. With no keys it runs in **practice mode**: records g
 
 1. Run `npm run keygen`. It saves a new wallet to `.env.local` and prints its address.
 2. Get devnet SOL for that address from https://faucet.solana.com.
-3. Restart the app. The footer now links to your records.
+3. Optional: put your own server in `SOLANA_RPC_URL`. A free [Helius](https://www.helius.dev) key works.
+4. Restart the app. The footer now links to your records.
 
 Each record costs one signature fee, paid by that wallet. `DAILY_CAP` limits how many it pays for in 24 hours.
 
@@ -57,7 +60,17 @@ This rebuilds `data/graveyard-2026.json` from public GitHub history. Then write 
 
 ## Deploy
 
-Set the variables from `.env.example` on your host. `SITE_URL` must be the public address, or X will not show the share cards. Use a separate wallet that holds only a little SOL. If something nasty gets through, add the player's id to `HIDDEN_PLAYERS`. That hides it from the site, but it stays on Solana.
+The live site runs on Cloudflare Workers.
+
+1. Change `name`, `service` and `SITE_URL` in `wrangler.jsonc` to your own.
+2. Fill in `.env.local`. `SOLANA_RPC_URL` needs a server with your own key, because the free public ones refuse requests from Cloudflare.
+3. Run `npx wrangler login`, then `npm run deploy`.
+
+The script builds in a clean folder without your `.env` files, checks that no key is in the build, and sends the keys as encrypted secrets.
+
+On another host, set the variables from `.env.example`. `SITE_URL` must be the public address, or X will not show the share cards.
+
+Use a separate wallet that holds only a little SOL. If something nasty gets through, add the player's id to `HIDDEN_PLAYERS`. That hides it from the site, but it stays on Solana.
 
 ## Check it
 
