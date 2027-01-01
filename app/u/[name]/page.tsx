@@ -6,7 +6,7 @@ import { Connect } from '@/components/Connect';
 import { YearGarden } from '@/components/YearGarden';
 import { getYear } from '@/lib/gardens';
 import { Trouble } from '@/lib/ledger';
-import type { Year } from '@/lib/year';
+import { tally, type Year } from '@/lib/year';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ name: string }> };
@@ -16,7 +16,7 @@ const find = cache(async (name: string): Promise<{ year?: Year | null; error?: s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { year } = await find((await params).name);
   if (!year) return { title: 'No such garden', robots: { index: false } };
-  const dead = year.projects.filter((p) => p.quiet).length, title = `The 2026 garden of ${year.user}`, description = `${year.projects.length} projects started. ${dead} went quiet, ${year.projects.length - dead} still growing.`, images = [`/card/gh-${year.user.toLowerCase()}`];
+  const { dead, done, alive } = tally(year.projects), title = `The 2026 garden of ${year.user}`, description = `${year.projects.length} projects started. ${dead} went quiet, ${done ? `${done} finished, ` : ''}${alive} still growing.`, images = [`/card/gh-${year.user.toLowerCase()}`];
   // Made by typing a name, so search engines are asked to leave it out.
   return { title, description, robots: { index: false }, openGraph: { title, description, images }, twitter: { card: 'summary_large_image', title, description, images } };
 }

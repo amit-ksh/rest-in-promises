@@ -54,7 +54,7 @@ export function YearGarden({ year, home }: { year: Told; home?: boolean }) {
           <h1 className={!home && year.user.length > 11 ? 'small' : ''}>{home ? 'Rest in Promises' : year.user}</h1>
           <div className="paper stack">
             {home ? <p className="lede">My 2026, as a garden. I started {many(projects.length, 'project')}. {dead} are buried here, {done} are finished, and {alive} are still growing. Click any of them to see its roots.</p>
-              : <p className="lede">{projects.length ? <>{many(projects.length, 'public project')} started in 2026. {dead} went quiet and {alive} {alive === 1 ? 'is' : 'are'} still growing. Click any of them to see its roots.</> : <>No public projects started on GitHub in 2026. Maybe it was all private, or maybe it was a good year to rest.</>}</p>}
+              : <p className="lede">{projects.length ? <>{many(projects.length, 'public project')} started in 2026. {dead} went quiet{done ? `, ${done} ${done === 1 ? 'is' : 'are'} finished,` : ''} and {alive} {alive === 1 ? 'is' : 'are'} still growing. Click any of them to see its roots.</> : <>No public projects started on GitHub in 2026. Maybe it was all private, or maybe it was a good year to rest.</>}</p>}
             <div className="row"><button className="btn" onClick={walk}>Walk the year</button>{home ? <button className="btn plain" onClick={() => { setIntro(false); show(); setGrow(true); }}>Grow yours from GitHub</button> : share}</div>
           </div>
         </section>

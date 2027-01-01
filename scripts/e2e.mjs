@@ -143,6 +143,7 @@ try {
   await b.goto(`${base}/u/tess-ter?hour=11#old-hope`); await b.waitForSelector('text=Hello world'); await shot(b, 'roots-phone');
   await b.goto(`${base}/?hour=11`); await b.waitForSelector('text=Walk the year'); await shot(b, 'year-phone');
   await c.goto(`${base}/u/tess-ter/list`); await c.waitForSelector('text=old-hope'); await shot(c, 'person-list');
+  await c.goto(`${base}/u/amit-ksh`); await c.waitForSelector('text=10 went quiet, 3 are finished, and 24 are still growing'); ok('finished projects are counted', true);
   const theirs = await (await fetch(`${base}/u/tess-ter`)).text(); ok('a shared garden has its own card and stays out of search', theirs.includes(`${base}/card/gh-tess-ter`) && /name="robots" content="noindex/.test(theirs));
   ok('unknown GitHub names are a 404', (await fetch(`${base}/u/nobody-here`)).status === 404 && (await fetch(`${base}/u/..%2F..`)).status === 404);
   ok('roots of unknown projects are empty', (await (await fetch(`${base}/api/roots?user=amit-ksh&repo=constructor`)).json()).roots === null);
