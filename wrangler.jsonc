@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rest-in-promises",
-  "main": ".open-next/worker.js",
+  "main": "worker.js",
+  // Every five minutes: has anyone with a linked plant pushed to GitHub today?
+  "triggers": { "crons": ["*/5 * * * *"] },
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },

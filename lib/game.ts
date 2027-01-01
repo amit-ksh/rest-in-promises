@@ -8,21 +8,25 @@ export const LIMITS = { name: 20, resolution: 70, cause: 60, epitaph: 140, note:
 export const GRACE = 600;
 const DAY = 86400;
 
-/** n name, r resolution or q sealed resolution, z time zone, b who dared them, s spot, k kind, x handle on X */
-export type Join = { t: 'j'; p: string; n: string; r?: string; z: number; b?: string; s?: number; k?: number; x?: string; q?: string };
+/** n name, r resolution or q sealed resolution, z time zone, b who dared them, s spot, k kind, x handle on X, g GitHub name or repository that waters it */
+export type Join = { t: 'j'; p: string; n: string; r?: string; z: number; b?: string; s?: number; k?: number; x?: string; q?: string; g?: string };
 /** d is the day being watered, u an update for everyone to read */
 export type Check = { t: 'c'; p: string; d: number; u?: string };
 export type Epitaph = { t: 'x'; p: string; c: string; e: string };
 /** i is the number of records so far, so an old handle cannot be sent again by someone else */
 export type Handle = { t: 'h'; p: string; i: number; x: string };
 export type Reveal = { t: 'r'; p: string; k: string };
-export type Payload = Join | Check | Epitaph | Handle | Reveal;
-export const MOVES = ['j', 'c', 'x', 'h', 'r'];
+/** Links a GitHub name or one repository. From then on, a public push waters the plant. */
+export type Link = { t: 'g'; p: string; i: number; g: string };
+/** Watered by a push. Written by the site, not the player: g is the repository, a is GitHub's own time of the push. */
+export type Push = { t: 'w'; p: string; d: number; g: string; a: number };
+export type Payload = Join | Check | Epitaph | Handle | Reveal | Link | Push;
+export const MOVES = ['j', 'c', 'x', 'h', 'r', 'g', 'w'];
 
-export type Receipt = { kind: 'join' | 'check' | 'epitaph' | 'handle' | 'reveal'; day: number; at: number; sig: string; note?: string };
+export type Receipt = { kind: 'join' | 'check' | 'epitaph' | 'handle' | 'reveal' | 'link' | 'push'; day: number; at: number; sig: string; note?: string; repo?: string };
 export type Player = {
   id: string; name: string; resolution?: string; seal?: string; tz: number; parent?: string;
-  spot: number; kind: Kind; handle?: string;
+  spot: number; kind: Kind; handle?: string; github?: string;
   joinDay: number; lastDay: number;
   epitaph?: { cause: string; text: string; at: number; quit: boolean };
   receipts: Receipt[];
@@ -43,6 +47,11 @@ const MAX_BYTES = 640;
 const bytes = (...s: string[]) => new TextEncoder().encode(JSON.stringify(s)).length;
 export const handle = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_]{1,15}$/.test(s);
 const MAX_HANDLES = 5;
+/** "name" or "name/repository", by GitHub's own rules. */
+export const isLink = (s: unknown): s is string => typeof s === 'string' && /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}(?:\/[\w.-]{1,100})?$/i.test(s);
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** The push that waters this day. Ten minutes past midnight still count for the day before, as they do by hand. */
+export const pushFor = <T extends { at: number }>(pushes: T[], day: number, tz: number) => pushes.find((q) => dayOf(q.at, tz) === day || dayOf(q.at - GRACE, tz) === day);
 const text = (s: unknown, max: number): s is string =>
   typeof s === 'string' && s.trim() === s && length(s) >= 1 && length(s) <= max;
 
@@ -59,9 +68,24 @@ export function problem(game: Game, m: Payload, at: number): string | null {
     if (m.s !== undefined && !isSpot(m.s)) return 'Nothing can grow there.';
     if (m.k !== undefined && !(Number.isInteger(m.k) && KINDS[m.k])) return 'We do not have that plant.';
     if (m.x !== undefined && !handle(m.x)) return 'That is not a handle on X.';
+    if (m.g !== undefined && !isLink(m.g)) return 'That is not a GitHub name or repository.';
     return null;
   }
   if (!p) return 'There is no plot with that key.';
+  if (m.t === 'g') {
+    if (!isAlive(p, at)) return 'Too late. This one is already dead.';
+    if (m.i !== p.receipts.length) return 'Something changed. Refresh and try again.';
+    if (m.g !== '' && !isLink(m.g)) return 'That is not a GitHub name or repository.';
+    if (m.g === (p.github ?? '')) return 'That is already linked.';
+    return p.receipts.filter((r) => r.kind === 'link').length >= MAX_HANDLES ? 'You have changed this enough times.' : null;
+  }
+  if (m.t === 'w') {
+    if (!isAlive(p, at)) return 'Too late. This one is already dead.';
+    if (!p.github || !isLink(m.g) || !(same(m.g, p.github) || same(m.g.split('/')[0], p.github))) return 'That repository does not water this plant.';
+    if (!Number.isInteger(m.d) || m.d !== p.lastDay + 1) return 'That day is already watered.';
+    if (!Number.isInteger(m.a) || m.a > at + 60 || !pushFor([{ at: m.a }], m.d, p.tz)) return 'That push was on another day.';
+    return m.d > dayOf(at, p.tz) ? 'Already watered today.' : null;
+  }
   if (m.t === 'c') {
     if (!isAlive(p, at)) return 'Too late. This one is already dead.';
     if (!Number.isInteger(m.d) || m.d !== p.lastDay + 1) return 'That day is already watered.';
@@ -94,7 +118,7 @@ export function apply(game: Game, m: Payload, at: number, sig: string): boolean 
   if (m.t === 'j') {
     const day = dayOf(at, m.z), parent = m.b ? game.get(m.b) : undefined, taken = spotsTaken(game);
     game.set(m.p, {
-      id: m.p, name: m.n, resolution: m.r, seal: m.q, tz: m.z, parent: parent?.id, handle: m.x,
+      id: m.p, name: m.n, resolution: m.r, seal: m.q, tz: m.z, parent: parent?.id, handle: m.x, github: m.g,
       kind: KINDS[m.k ?? hash(m.p) % KINDS.length],
       // Two people can ask for one spot at the same moment. The second gets the closest free one.
       spot: freeSpot(taken, m.s ?? parent?.spot),
@@ -106,6 +130,12 @@ export function apply(game: Game, m: Payload, at: number, sig: string): boolean 
   if (m.t === 'c') {
     p.lastDay = m.d;
     p.receipts.push({ kind: 'check', day: m.d, at, sig, ...(m.u ? { note: m.u } : {}) });
+  } else if (m.t === 'w') {
+    p.lastDay = m.d;
+    p.receipts.push({ kind: 'push', day: m.d, at, sig, repo: m.g });
+  } else if (m.t === 'g') {
+    p.github = m.g || undefined;
+    p.receipts.push({ kind: 'link', day: dayOf(at, p.tz), at, sig });
   } else if (m.t === 'h') {
     p.handle = m.x || undefined;
     p.receipts.push({ kind: 'handle', day: dayOf(at, p.tz), at, sig });
@@ -123,7 +153,7 @@ export type View = {
   id: string; name: string; tz: number; joinDay: number; lastDay: number;
   /** Missing while it is sealed. `seal` is the locked text, which only the owner can open. */
   resolution?: string; seal?: string;
-  spot: number; kind: Kind; handle?: string;
+  spot: number; kind: Kind; handle?: string; github?: string;
   /** Their latest update. */
   note?: { text: string; day: number };
   parent?: { id: string; name: string };
@@ -165,7 +195,7 @@ export function views(game: Game, at: number, hidden: ReadonlySet<string> = new 
     const last = p.receipts.findLast((r) => r.note), note = last && { text: last.note!, day: last.day };
     const [b, ba] = branch.get(p.id) ?? [0, 0];
     return {
-      id: p.id, name: p.name, resolution: p.resolution, seal: p.resolution ? undefined : p.seal, tz: p.tz, spot: p.spot, kind: p.kind, handle: p.handle, note, joinDay: p.joinDay, lastDay: p.lastDay,
+      id: p.id, name: p.name, resolution: p.resolution, seal: p.resolution ? undefined : p.seal, tz: p.tz, spot: p.spot, kind: p.kind, handle: p.handle, github: p.github, note, joinDay: p.joinDay, lastDay: p.lastDay,
       parent: parent && { id: parent.id, name: parent.name },
       alive, watered: alive && p.lastDay >= dayOf(at, p.tz), days: p.lastDay - p.joinDay + 1,
       deadline: deadline(p), diedAt: alive ? undefined : p.epitaph?.quit ? p.epitaph.at : deadline(p),

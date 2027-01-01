@@ -1,6 +1,6 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { LIMITS, handle as isHandle, type Detail, type View } from '@/lib/game';
+import { LIMITS, handle as isHandle, isLink, type Detail, type View } from '@/lib/game';
 import { forgetKeys, freshKeys, saveKeys, send, useKeyText as restoreKey } from '@/lib/client';
 import { KINDS, type Kind } from '@/lib/pixels';
 import { seal } from '@/lib/seal';
@@ -11,6 +11,9 @@ const NAMES: Record<Kind, string> = { oak: 'Oak', cherry: 'Cherry', maple: 'Mapl
 /** Takes "@name", "name" or a link to a profile. */
 export const cleanHandle = (s: unknown) => tidy(s).replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
 
+/** Takes "name", "name/repo" or a link to either. */
+export const cleanLink = (s: unknown) => tidy(s).replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '').replace(/^@/, '').split(/[?#]/)[0].split('/').filter(Boolean).slice(0, 2).join('/').replace(/\.git$/, '');
+
 export function PlantForm({ spot, inviter, practice, onBusy, onDone }: { spot: number; inviter: View | null; practice: boolean; onBusy(busy: boolean): void; onDone(d: Detail): void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,15 +22,16 @@ export function PlantForm({ spot, inviter, practice, onBusy, onDone }: { spot: n
 
   async function join(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget), r = tidy(f.get('resolution')), x = cleanHandle(f.get('handle')), k = freshKeys();
+    const f = new FormData(e.currentTarget), r = tidy(f.get('resolution')), x = cleanHandle(f.get('handle')), g = cleanLink(f.get('github')), k = freshKeys();
     if (x && !isHandle(x)) return setError('That is not a handle on X. Use letters, numbers and _ only.');
+    if (g && !isLink(g)) return setError('That is not a GitHub name or repository.');
     setBusy(true); setError(''); onBusy(true);
     try {
       // Saved first, so a slow confirmation can never strand a plant without its key.
       saveKeys(k);
       const d = await send({
         t: 'j', p: k.id, n: tidy(f.get('name')), ...(hide ? {} : { r }), z: -new Date().getTimezoneOffset(),
-        ...(inviter ? { b: inviter.id } : {}), s: spot, k: KINDS.indexOf(kind), ...(x ? { x } : {}), ...(hide ? { q: seal(r, k.secret) } : {}),
+        ...(inviter ? { b: inviter.id } : {}), s: spot, k: KINDS.indexOf(kind), ...(x ? { x } : {}), ...(hide ? { q: seal(r, k.secret) } : {}), ...(g ? { g } : {}),
       }, k);
       onBusy(false); onDone(d);
     } catch (err) {
@@ -57,6 +61,9 @@ export function PlantForm({ spot, inviter, practice, onBusy, onDone }: { spot: n
       <input id="name" name="name" required maxLength={LIMITS.name} autoComplete="off" placeholder="Night Owl" />
       <label htmlFor="handle">Your X handle, if you want it shown</label>
       <input id="handle" name="handle" maxLength={60} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@nightowl" />
+      <label htmlFor="github">GitHub name or repo, to water it for you</label>
+      <input id="github" name="github" maxLength={180} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="octocat or octocat/my-app" />
+      <p className="note">Optional. Any public push that day waters your plant, so you do not have to come back.</p>
       <p role="alert" className="error">{error}</p>
       <button className="btn" disabled={busy}>{busy ? 'Planting…' : 'Plant it here'}</button>
       <p className="note">{practice ? 'Practice mode: this stays on this computer.' : `${hide ? 'Your nickname goes' : 'Your nickname and resolution go'} on Solana, where ${hide ? 'it is' : 'they are'} public and cannot be deleted.`}</p>

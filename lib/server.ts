@@ -1,5 +1,6 @@
-import { askText, encode, moveText, verify } from './codec';
-import { MOVES, problem, views, type Detail, type Payload, type State } from './game';
+import { askText, encode, moveText, sign, verify } from './codec';
+import { MOVES, dayOf, deadline, isAlive, problem, pushFor, views, type Detail, type Payload, type Player, type State } from './game';
+import { pushes } from './gardens';
 import { carve, moderate, type Carving } from './gemini';
 import { Trouble, hidden, load, record } from './ledger';
 import { openWith } from './seal';
@@ -31,7 +32,7 @@ export async function getPlayer(id: string): Promise<{ player: Detail | null; no
 
 export async function act(raw: unknown): Promise<Detail> {
   const { move, sig } = (raw ?? {}) as { move?: Payload; sig?: string };
-  if (!move || typeof sig !== 'string' || !MOVES.includes(move.t) || typeof move.p !== 'string') throw new Trouble('That request makes no sense.');
+  if (!move || typeof sig !== 'string' || !MOVES.includes(move.t) || move.t === 'w' || typeof move.p !== 'string') throw new Trouble('That request makes no sense.');
   if (!verify(moveText(move), sig, move.p)) throw new Trouble('That signature does not match the key.', 403);
   const { ledger, game } = await load(0);
   const no = problem(game, move, ledger.now());
@@ -42,10 +43,33 @@ export async function act(raw: unknown): Promise<Detail> {
   const handle = move.t === 'j' || move.t === 'h' ? move.x?.replace(/\d/g, '') : '';
   if (texts.some((t) => t !== tidy(t))) throw new Trouble('Use plain text on one line.');
   if (move.t === 'j' && move.b && !game.has(move.b)) throw new Trouble('That invite link is broken. Join without it.');
-  if (texts.length || handle) { const bad = await moderate(handle ? [...texts, handle] : texts); if (bad) throw new Trouble(bad); }
+  const link = move.t === 'j' || move.t === 'g' ? move.g : '';
+  if (link && !(await pushes([link]))[0]) throw new Trouble(link.includes('/') ? 'GitHub has no public repository with that name.' : 'GitHub has nobody with that name.', 404);
+  const names = [handle, link].filter((t): t is string => !!t);
+  if (texts.length || names.length) { const bad = await moderate([...texts, ...names]); if (bad) throw new Trouble(bad); }
   const before = game.get(move.p)?.receipts.length ?? 0;
   await record(encode(move, sig, ledger.sponsor), (c) => (c.game.get(move.p)?.receipts.length ?? 0) > before);
   return (await getPlayer(move.p)).player!;
+}
+
+const ASK = 50, WRITE = 5;
+/** Waters linked plants whose owners pushed to GitHub. With an id, only that one. Safe to run at any time, by anyone. */
+export async function tend(id?: string): Promise<{ thirsty: number; watered: string[] }> {
+  const { ledger, game } = await load(0), now = ledger.now(), secret = hidden();
+  const due = (p: Player) => !!p.github && !secret.has(p.id) && isAlive(p, now) && p.lastDay < dayOf(now, p.tz);
+  // Whoever dies first goes first. When there are more than one question can hold, runs take turns.
+  const all = [...game.values()].filter((p) => due(p) && (!id || p.id === id)).sort((a, b) => deadline(a) - deadline(b));
+  const from = all.length > ASK ? (Math.floor(now / 300) * ASK) % all.length : 0, some = [...all.slice(from), ...all.slice(0, from)].slice(0, ASK);
+  if (!some.length) return { thirsty: 0, watered: [] };
+  const found = await pushes(some.map((p) => p.github!)), watered: string[] = [];
+  for (const [i, p] of some.entries()) {
+    const day = p.lastDay + 1, push = pushFor(found[i] ?? [], day, p.tz); if (!push) continue;
+    const move: Payload = { t: 'w', p: p.id, d: day, g: push.repo, a: push.at };
+    if (problem(game, move, ledger.now())) continue;
+    try { await record(encode(move, sign(moveText(move), ledger.sponsor), ledger.sponsor), (c) => c.game.get(p.id)!.lastDay >= day); watered.push(p.id); } catch (e) { console.error('not watered:', (e as Error).message); }
+    if (watered.length >= WRITE) break;
+  }
+  return { thirsty: all.length, watered };
 }
 
 export async function suggest(raw: unknown): Promise<Carving> {

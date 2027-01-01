@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
-import { GRACE, LIMITS, days, handle as isHandle, wiltOf, type Detail, type Payload, type View } from '@/lib/game';
-import { askEpitaph, forgetKeys, keyText, postOnX, send } from '@/lib/client';
+import { GRACE, LIMITS, days, handle as isHandle, isLink, wiltOf, type Detail, type Payload, type View } from '@/lib/game';
+import { askEpitaph, forgetKeys, keyText, postOnX, send, tend } from '@/lib/client';
 import type { Keys } from '@/lib/codec';
 import { artOf } from '@/lib/art';
 import { dateOf, dayDate, left, timeOf } from '@/lib/format';
@@ -9,7 +9,7 @@ import type { Carving } from '@/lib/gemini';
 import { sealKey, unseal } from '@/lib/seal';
 import { tidy } from '@/lib/words';
 import bs58 from 'bs58';
-import { cleanHandle } from './PlantForm';
+import { cleanHandle, cleanLink } from './PlantForm';
 import { Sprite, Stone } from './Sprite';
 
 type Props = {
@@ -46,6 +46,13 @@ export function PlantPanel({ p, detail, now, cluster, keys, onChange, onWater, o
     if (x && !isHandle(x)) return setError('That is not a handle on X. Use letters, numbers and _ only.');
     return run('handle', () => move({ t: 'h', p: p.id, i: detail!.receipts.length, x }));
   };
+  const setLink = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const g = cleanLink(new FormData(e.currentTarget).get('github'));
+    if (g && !isLink(g)) return setError('That is not a GitHub name or repository.');
+    // If they already pushed today, it is watered right away.
+    return run('github', async () => { const d = await send({ t: 'g', p: p.id, i: detail!.receipts.length, g }, keys!); onChange(d); if (g && (await tend(p.id).catch(() => null))?.watered.length) onChange(d); });
+  };
   const copy = async (what: string, text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(''), 2000); } catch { setError('Your browser blocked copying. Copy the address bar instead.'); }
   };
@@ -66,11 +73,13 @@ export function PlantPanel({ p, detail, now, cluster, keys, onChange, onWater, o
 
       <p className="vow">{secret ? (own ? <>In 2027 I will {own}</> : 'Their resolution is a secret.') : <>In 2027 I will {p.resolution}</>}</p>
       {own && <p className="note">Only you can read this. Everyone else sees that it is a secret.</p>}
-      {p.alive && <p className={`mood w${wilt}`}>{MOOD[wilt]}{mine && !wilt && ' Come back tomorrow.'}{wilt > 0 && `. ${left(p.deadline - GRACE - now)} left before it becomes a tombstone.`}</p>}
+      {p.alive && <p className={`mood w${wilt}`}>{MOOD[wilt]}{mine && !wilt && (p.github ? ' Tomorrow, your next push waters it.' : ' Come back tomorrow.')}{wilt > 0 && `. ${left(p.deadline - GRACE - now)} left before it becomes a tombstone.`}</p>}
       {p.cause && <p>Cause of death: {p.cause}</p>}
       {p.handle && <p><a href={`https://x.com/${p.handle}`} target="_blank" rel="noopener nofollow ugc">@{p.handle} on X</a> <span className="note">(not verified)</span></p>}
+      {p.github && <p>Watered by pushes to <a href={`https://github.com/${p.github}`} target="_blank" rel="noopener nofollow ugc">{p.github}</a> <span className="note">(not verified)</span></p>}
       {p.parent && <p>Dared by <button className="link" onClick={() => onOpen(p.parent!.id)}>{p.parent.name}</button></p>}
 
+      {thirsty && !quitting && p.github && <p className="note">Push to GitHub today and it gets watered within a few minutes. You can also do it by hand.</p>}
       {thirsty && !quitting && (
         <form className="stack water" onSubmit={water}>
           <label htmlFor="note">How did it go today? Everyone can read this.</label>
@@ -107,16 +116,27 @@ export function PlantPanel({ p, detail, now, cluster, keys, onChange, onWater, o
         </div>
       )}
 
+      {mine && p.alive && !carving && detail && (
+        <details className="github" open={!p.github}>
+          <summary>{p.github ? 'Change GitHub' : 'Let GitHub water it'}</summary>
+          <form className="stack" onSubmit={setLink}>
+            <label htmlFor="github">{p.github ? 'GitHub name or repo. Leave it empty to stop.' : 'GitHub name, or one repo'}</label>
+            <input id="github" name="github" key={p.github} defaultValue={p.github} required={!p.github} maxLength={180} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="octocat or octocat/my-app" />
+            <p className="note">Any public push waters your plant that day, so you do not have to come back. The name you enter is public.</p>
+            <button className="btn plain" disabled={!!busy}>{busy === 'github' ? 'Linking…' : p.github ? 'Save' : 'Link GitHub'}</button>
+          </form>
+        </details>
+      )}
       {diary.length > 0 && (
         <section>
           <h3>Diary</h3>
           <ol className="diary">
             {diary.map((r) => {
-              const title = { join: 'Planted', check: `Watered for ${dayDate(r.day)}`, epitaph: 'Stone carved', handle: 'Changed X handle', reveal: 'Revealed the resolution' }[r.kind];
+              const title = { join: 'Planted', check: `Watered for ${dayDate(r.day)}`, epitaph: 'Stone carved', handle: 'Changed X handle', reveal: 'Revealed the resolution', link: 'Changed GitHub', push: `Watered for ${dayDate(r.day)} by a push to ${r.repo}` }[r.kind];
               return (
                 <li key={r.sig}>
                   {r.note && <q>{r.note}</q>}
-                  <span>{title}, {timeOf(r.at, p.tz)}{r.kind === 'check' ? '' : ` on ${dateOf(r.at, p.tz)}`}. {cluster === 'practice' ? 'Practice record' : <a href={`https://explorer.solana.com/tx/${r.sig}?cluster=${cluster}`} target="_blank" rel="noopener">See on Solana</a>}</span>
+                  <span>{title}, {timeOf(r.at, p.tz)}{r.kind === 'check' || r.kind === 'push' ? '' : ` on ${dateOf(r.at, p.tz)}`}. {cluster === 'practice' ? 'Practice record' : <a href={`https://explorer.solana.com/tx/${r.sig}?cluster=${cluster}`} target="_blank" rel="noopener">See on Solana</a>}</span>
                 </li>
               );
             })}

@@ -36,6 +36,16 @@ export async function readYear(ask: Ask, user: string, brief = false): Promise<Y
   return { user: u.login, projects, months: Array.from({ length: 12 }, (_, m) => !by ? 0 : Math.max(0, by[`m${m}`].contributionCalendar.totalContributions - by[`m${m}`].restrictedContributionsCount)), ...(all.length > MOST ? { more: all.length - MOST } : {}) };
 }
 
+export type Pushed = { repo: string; at: number };
+/** The latest public pushes behind each link, by GitHub's clock. A commit's own date can be faked, so it is not used. */
+export async function readPushes(ask: Ask, links: string[]): Promise<(Pushed[] | null)[]> {
+  const d = await ask(`{ ${links.map((l, i) => { const [owner, name] = l.split('/');
+    return name ? `l${i}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { nameWithOwner pushedAt isPrivate }`
+      : `l${i}: user(login: ${JSON.stringify(owner)}) { repositories(first: 10, privacy: PUBLIC, ownerAffiliations: OWNER, orderBy: { field: PUSHED_AT, direction: DESC }) { nodes { nameWithOwner pushedAt isPrivate } } }`; }).join(' ')} }`);
+  return links.map((_, i) => { const r = d?.[`l${i}`]; if (!r || r.isPrivate) return null;
+    return ((r.repositories?.nodes ?? [r]) as any[]).filter((n) => n && !n.isPrivate && n.pushedAt).map((n) => ({ repo: n.nameWithOwner, at: Math.floor(Date.parse(n.pushedAt) / 1000) })); });
+}
+
 /** Reads up to `pages` hundred commits, newest first. If there are more, the very first one is fetched on its own. */
 export async function readRoots(ask: Ask, user: string, repo: string, pages = 5): Promise<Roots | null> {
   const commits: Commit[] = []; let after = '', total = 0, oid = '';

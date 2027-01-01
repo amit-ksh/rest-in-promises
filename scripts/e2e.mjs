@@ -17,10 +17,11 @@ const base = `http://localhost:${port}`;
 const commit = (d, w) => ({ committedDate: `${d}T10:00:00Z`, messageHeadline: w });
 const LOGS = { 'big-idea': [commit('2026-12-30', 'Ship it'), commit('2026-12-29', 'Almost there'), commit('2026-10-02', 'Start')], 'old-hope': [commit('2026-03-04', 'Fix the fix'), commit('2026-03-01', 'Hello world')], locked: [commit('2026-12-30', 'Lock the door')], 'handed-over': [commit('2026-05-09', 'Hand over the keys')] };
 const repo = (name, createdAt, pushedAt, isArchived = false, topics = []) => ({ isArchived, repositoryTopics: { nodes: topics.map((t) => ({ topic: { name: t } })) }, name, url: `https://github.com/tess-ter/${name}`, description: null, createdAt, pushedAt, primaryLanguage: null, defaultBranchRef: { target: { oid: 'a', ...(LOGS[name] ?? [{}])[0], history: { totalCount: LOGS[name]?.length ?? 1 } } } });
-let asked = 0;
+let asked = 0, pushedAt = '2026-12-30T10:00:00Z';
 const github = createHttp((q, r) => { let b = ''; q.on('data', (d) => (b += d)).on('end', () => {
   asked++; const { query } = JSON.parse(b), out = (data, errors) => r.end(JSON.stringify({ data, errors }));
   if (!/tess-ter/i.test(query)) return out({ user: null }, [{ type: 'NOT_FOUND', message: 'no' }]);
+  if (query.includes('l0:')) return out(Object.fromEntries([...query.matchAll(/(l\d+): (user|repository)/g)].map(([, k, t]) => { const r = { nameWithOwner: 'Tess-Ter/big-idea', pushedAt, isPrivate: false }; return [k, t === 'user' ? { repositories: { nodes: [r] } } : r]; })));
   if (query.includes('contributionsCollection')) return out({ user: Object.fromEntries(Array.from({ length: 12 }, (_, m) => [`m${m}`, { restrictedContributionsCount: 5, contributionCalendar: { totalContributions: 5 + m * 3 } }])) });
   if (query.includes('search(')) return out({ user: { login: 'Tess-Ter' }, search: { nodes: [repo('big-idea', '2026-10-02T10:00:00Z', '2026-12-30T10:00:00Z'), repo('old-hope', '2026-03-01T10:00:00Z', '2026-03-04T10:00:00Z'), repo('locked', '2026-12-01T10:00:00Z', '2026-12-30T10:00:00Z', true), repo('handed-over', '2026-05-01T10:00:00Z', '2026-05-09T10:00:00Z', true, ['delivered']), repo('ancient', '2024-03-01T10:00:00Z', '2026-12-30T10:00:00Z')] } });
   const names = [...query.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);
@@ -105,6 +106,18 @@ try {
   shift(24);
   await a.reload(); await a.click('text=I did it. Water it'); await a.waitForSelector('.who >> text=Day 3'); ok('an update is optional', true);
   for (const c of crowd.slice(0, 2)) await act(c, { t: 'c', p: c.id, d: await day() });
+
+  // A push waters a plant while its owner is away.
+  const dev = person(), tendIt = async () => (await (await fetch(`${base}/api/tend`, { method: 'POST', body: JSON.stringify({ id: dev.id }) })).json()).watered?.length, devNow = async () => (await plants()).find((p) => p.id === dev.id);
+  ok('unknown GitHub names cannot be linked', (await act(dev, { t: 'j', p: dev.id, n: 'Dev', r: 'ship', z: 330, k: 0, g: 'nobody-here' })).status === 404);
+  await act(dev, { t: 'j', p: dev.id, n: 'Dev', r: 'ship something', z: 330, k: 0 });
+  const e = await open(desk); await e.addInitScript((k) => localStorage.setItem('dbqd.key', k), bs58.encode(dev.secret));
+  await e.goto(`${base}/p/${dev.id}?hour=11`); await e.waitForSelector('#github'); await shot(e, 'link-desktop'); await e.fill('#github', 'https://github.com/tess-ter/big-idea.git'); await e.click('text=Link GitHub');
+  await e.waitForSelector('text=Watered by pushes to'); await e.waitForSelector('text=Changed GitHub'); ok('GitHub can be linked once', (await devNow()).github === 'tess-ter/big-idea');
+  shift(24); await e.reload(); await e.waitForSelector('text=Push to GitHub today'); await shot(e, 'linked-thirsty-desktop'); ok('an old push does not water it', (await tendIt()) === 0 && !(await devNow()).watered);
+  pushedAt = new Date((await now()) * 1000 - 60_000).toISOString(); ok('the owner cannot report a push by hand', (await act(dev, { t: 'w', p: dev.id, d: await day(), g: 'tess-ter/big-idea', a: Math.floor(await now()) - 60 })).status === 400);
+  ok('a push today waters it', (await tendIt()) === 1 && (await devNow()).watered && (await devNow()).days === 2); ok('one push waters one day', (await tendIt()) === 0);
+  await e.reload(); await e.waitForSelector('text=by a push to Tess-Ter/big-idea'); await e.waitForSelector('text=your next push waters it'); await shot(e, 'pushed-desktop'); shift(-24);
 
   await b.goto(`${base}/garden?hour=22`); await b.tap('text=Visit my grave'); await b.waitForSelector('#excuse'); ok('a missed day kills', true);
   ok('the dead cannot check in', (await act(crowd[6], { t: 'c', p: crowd[6].id, d: await day() })).status === 409);

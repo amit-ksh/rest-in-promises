@@ -1,5 +1,5 @@
 /** Other people's years, read from GitHub when somebody asks. Kept in memory for a while, never stored. */
-import { isRepo, isUser, readRoots, readYear, type Ask } from './github';
+import { isRepo, isUser, readPushes, readRoots, readYear, type Ask } from './github';
 import { Trouble } from './ledger';
 import { mine, roots, user } from './mine';
 import type { Roots, Year } from './year';
@@ -21,6 +21,8 @@ async function remember<T extends Year | Roots>(key: string, work: () => Promise
   const value = await work(); if (kept.size > 200) kept.clear(); kept.set(key, { at: Date.now(), value });
   return value;
 }
+/** Never cached: a push from a minute ago should count. */
+export const pushes = async (links: string[]) => { if (!ready()) throw new Trouble('This copy of the site cannot read GitHub yet.', 503); return readPushes(ask, links); };
 export const isMe = (name: string) => name.toLowerCase() === user.toLowerCase();
 export async function getYear(name: string): Promise<Year | null> {
   if (isMe(name)) return mine;

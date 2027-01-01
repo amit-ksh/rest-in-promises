@@ -22,6 +22,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return data;
 }
 export const send = (move: Payload, k: Keys) => post<Detail>('/api/act', { move, sig: sign(moveText(move), k) });
+/** Asks the site to look at GitHub now instead of at its next round. */
+export const tend = (id: string) => post<{ watered: string[] }>('/api/tend', { id });
 export const askEpitaph = (excuse: string, turn: number, k: Keys) =>
   post<Carving>('/api/epitaph', { id: k.id, excuse, turn, sig: sign(askText(k.id, excuse), k) });
 

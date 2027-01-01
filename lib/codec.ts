@@ -29,10 +29,12 @@ export function verify(message: string, sig: string, id: string): boolean {
 /** Fixed key order, so both sides sign the same text. */
 export function canonical(m: Payload): string {
   // JSON.stringify leaves out the fields that are undefined.
-  if (m.t === 'j') return JSON.stringify({ t: 'j', p: m.p, n: m.n, r: m.r, z: m.z, b: m.b || undefined, s: m.s, k: m.k, x: m.x, q: m.q });
+  if (m.t === 'j') return JSON.stringify({ t: 'j', p: m.p, n: m.n, r: m.r, z: m.z, b: m.b || undefined, s: m.s, k: m.k, x: m.x, q: m.q, g: m.g });
   if (m.t === 'c') return JSON.stringify({ t: 'c', p: m.p, d: m.d, u: m.u });
   if (m.t === 'h') return JSON.stringify({ t: 'h', p: m.p, i: m.i, x: m.x });
   if (m.t === 'r') return JSON.stringify({ t: 'r', p: m.p, k: m.k });
+  if (m.t === 'g') return JSON.stringify({ t: 'g', p: m.p, i: m.i, g: m.g });
+  if (m.t === 'w') return JSON.stringify({ t: 'w', p: m.p, d: m.d, g: m.g, a: m.a });
   return JSON.stringify({ t: 'x', p: m.p, c: m.c, e: m.e });
 }
 
@@ -50,6 +52,7 @@ export function decode(memo: string, sponsorId: string): Payload | null {
     const m = JSON.parse(found[1]) as Payload;
     if (!MOVES.includes(m.t) || typeof m.p !== 'string' || canonical(m) !== found[1]) return null;
     if (!verify(approvalText(m, found[2]), found[3], sponsorId)) return null;
-    return verify(moveText(m), found[2], m.p) ? m : null;
+    // Only the site can report a push, and only for a plant whose owner linked that GitHub name.
+    return verify(moveText(m), found[2], m.t === 'w' ? sponsorId : m.p) ? m : null;
   } catch { return null; }
 }
