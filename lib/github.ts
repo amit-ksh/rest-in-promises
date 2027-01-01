@@ -1,5 +1,5 @@
 /** Reads public GitHub history. The caller says how to ask, so the site and the scripts share this. */
-import { YEAR, isQuiet, rootsOf, type Commit, type Project, type Roots, type Year } from './year';
+import { YEAR, fate, rootsOf, type Commit, type Project, type Roots, type Year } from './year';
 import { rude, clip, tidy } from './words';
 
 export type Ask = (query: string) => Promise<any>;
@@ -19,7 +19,7 @@ export async function readYear(ask: Ask, user: string, brief = false): Promise<Y
   const active = brief ? Promise.resolve(null) : ask(`{ ${who} { ${months} } }`); active.catch(() => {});
   // Search finds only this year's projects, so GitHub has far fewer commits to count.
   const d = await ask(`{ ${who} { login } search(type: REPOSITORY, first: 100, query: ${JSON.stringify(`user:${user} created:${YEAR}-01-01..${YEAR}-12-31 fork:false is:public`)}) { nodes { ... on Repository {
-    name url description createdAt pushedAt isPrivate primaryLanguage { name }
+    name url description createdAt pushedAt isPrivate isArchived repositoryTopics(first: 20) { nodes { topic { name } } } primaryLanguage { name }
     defaultBranchRef { target { ... on Commit { oid committedDate messageHeadline history { totalCount } } } } } } } }`);
   const u = d?.user; if (!u) return null;
   const each = (list: any[], part: (r: any) => string) => `{ ${list.map((r, i) => `r${i}: repository(owner: ${JSON.stringify(u.login)}, name: ${JSON.stringify(r.name)}) { ${part(r)} }`).join(' ')} }`;
@@ -29,7 +29,7 @@ export async function readYear(ask: Ask, user: string, brief = false): Promise<Y
   const firsts = kept.length && !brief ? await ask(each(kept, (r) => { const t = r.defaultBranchRef.target, n = t.history.totalCount; return `object(oid: "${t.oid}") { ... on Commit { history(first: 1${n > 1 ? `, after: "${t.oid} ${n - 2}"` : ''}) { nodes { committedDate } } } }`; })) : {};
   const projects = kept.map((r, i): Project => {
     const t = r.defaultBranchRef.target;
-    return { name: r.name, url: r.url, ...(r.description ? { about: words(r.description) } : {}), ...(r.primaryLanguage ? { language: r.primaryLanguage.name } : {}), commits: t.history.totalCount, first: firsts?.[`r${i}`]?.object?.history?.nodes?.[0]?.committedDate ?? r.createdAt, last: t.committedDate, lastWords: words(t.messageHeadline), quiet: isQuiet(r.pushedAt) };
+    return { name: r.name, url: r.url, ...(r.description ? { about: words(r.description) } : {}), ...(r.primaryLanguage ? { language: r.primaryLanguage.name } : {}), commits: t.history.totalCount, first: firsts?.[`r${i}`]?.object?.history?.nodes?.[0]?.committedDate ?? r.createdAt, last: t.committedDate, lastWords: words(t.messageHeadline), ...fate({ pushed: r.pushedAt, archived: r.isArchived, topics: (r.repositoryTopics?.nodes ?? []).map((n: any) => n.topic.name) }) };
   }).sort((a, b) => Date.parse(a.first) - Date.parse(b.first));
   const by = (await active)?.user;
   // Private work is left out, even for people who show its totals on their profile.

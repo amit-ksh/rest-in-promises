@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
   title: { default: "Rest in Promises", template: "%s | Rest in Promises" },
-  description: 'A year of projects as a garden. The quiet ones are graves, the rest still grow. Dig to see their roots.',
+  description: 'A year of projects as a garden. The dead ones are graves, the rest still grow. Dig to see their roots.',
   openGraph: { images: ['/card/2026'] },
   twitter: { card: 'summary_large_image' },
 };

@@ -53,6 +53,7 @@ This rebuilds `data/year-2026.json` from public GitHub history. It uses `GITHUB_
 
 ## How it works
 
+- **Who is dead.** A project with the GitHub topic `delivered`, `finished` or `completed`, or listed under `finished` in `data/mine.json`, is finished and gets a gold star. Any other project is dead if it is archived, or if nothing was pushed in the last 21 days of 2026. The rest are still growing. See `fate` in `lib/year.ts`.
 - **The 2026 garden is plain GitHub data.** `lib/github.ts` reads it, `lib/year.ts` picks the days worth showing, `lib/yard.ts` lays out the map and `lib/roots.ts` draws the roots. Private work is never counted.
 - **Solana is the only database for 2027.** Planting, watering, carving a stone, changing a handle and revealing a secret are each one memo transaction. The server reads them back with `getSignaturesForAddress` and replays them through the rules in `lib/game.ts`.
 - **Nobody can backdate a day.** The rules use Solana's block time. A record for a missed day is ignored, even if the site's owner writes it.

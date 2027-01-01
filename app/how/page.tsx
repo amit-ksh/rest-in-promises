@@ -11,7 +11,8 @@ export default async function Page() {
     <section className="page"><div className="wrap prose">
       <h1>How it works</h1>
       <h2>The 2026 garden</h2>
-      <p>It is a year on GitHub. Each project stands in the month it began. Busy months are green and quiet ones are bare. A bigger plant has more commits. If nothing was pushed in the last three weeks of the year, the project is a grave. In my own garden, a gold star marks the ones I finished.</p>
+      <p>It is a year on GitHub. Each project stands in the month it began. Busy months are green and quiet ones are bare. A bigger plant has more commits. A project is a grave if it was archived, or if nothing was pushed in the last three weeks of the year. A gold star marks the ones that were finished, and those never die.</p>
+      <p>Finished something? Add the topic <b>delivered</b> to that repository on GitHub, and it gets a gold star instead of a grave. The garden can take 15 minutes to notice.</p>
       <p>Click one to see its roots. They go down through time: the first commit is near the surface and the latest is at the tip. Every day with work grows at least one side root.</p>
       <p>To grow yours, type your GitHub name. The site reads public projects only, needs no sign-in and stores nothing. Anyone can open the garden of any public GitHub name, and search engines are asked not to list them.</p>
       <h2>The 2027 garden</h2>

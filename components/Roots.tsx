@@ -31,7 +31,7 @@ export function RootsView({ user, p, epitaph }: { user: string; p: Project; epit
       <div className="above" style={{ height: SOIL.sky * 2 - 12 }}>
         <h2 className={p.name.length > 14 ? 'long' : ''}>{p.name}</h2>
         <p>{on(p.first)} to {on(p.last)}</p>
-        {epitaph ? <p><q>{epitaph}</q></p> : <p>{p.quiet ? 'Gone quiet' : p.done ? 'Finished' : 'Still growing'}, {many(p.commits, 'commit')}</p>}
+        {epitaph ? <p><q>{epitaph}</q></p> : <p>{p.quiet ? 'Dead' : p.done ? 'Finished' : 'Still growing'}, {many(p.commits, 'commit')}</p>}
       </div>
       <ol aria-label="History, oldest first" style={{ minHeight: SOIL.row * 2 }}>
         {roots?.marks.map((m) => (

@@ -17,7 +17,7 @@ export default function Page() {
       <p className="lede">I started {mine.projects.length} public projects. {dead} are dead, {done} are finished, and {alive} are still growing.</p>
       <dl className="notes">{notes.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <YearList year={mine} garden="/" />
-      <p className="note">Dates, commits and contributions come from public GitHub history on {dateOf(asOf)}. Private work is not counted. A project is quiet if nothing was pushed in the last {QUIET_DAYS} days of the year, unless I finished it. Times are UTC.</p>
+      <p className="note">Dates, commits and contributions come from public GitHub history on {dateOf(asOf)}. Private work is not counted. A project is dead if it was archived, or if nothing was pushed in the last {QUIET_DAYS} days of the year, unless I finished it. Times are UTC.</p>
       <p className="more row"><Link className="btn" href="/">Walk in this garden</Link><Link className="btn plain" href="/garden">Plant something for 2027</Link></p>
     </div></section>
   );

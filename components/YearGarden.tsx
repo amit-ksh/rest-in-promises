@@ -40,7 +40,7 @@ export function YearGarden({ year, home }: { year: Told; home?: boolean }) {
 
   const walk = () => { show(); setIntro(false); canvas.current!.focus(); stage.current!.stroll(); };
   const link = () => `${location.origin}${home ? '' : `/u/${year.user}`}`;
-  const says = `${many(projects.length, 'project')} started in 2026. ${dead} went quiet, ${done ? `${done} finished, ` : ''}${alive} still growing. Walk through ${home ? 'my year' : `the year of ${year.user}`} as a garden:`;
+  const says = `${many(projects.length, 'project')} started in 2026. ${dead} dead, ${done ? `${done} finished, ` : ''}${alive} still growing. Walk through ${home ? 'my year' : `the year of ${year.user}`} as a garden:`;
   const post = () => window.open(`https://x.com/intent/post?text=${encodeURIComponent(says)}&url=${encodeURIComponent(link())}`, '_blank', 'noopener');
   const copy = () => navigator.clipboard.writeText(link()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }).catch(() => {});
   const share = <><button className="btn plain" onClick={post}>Share on X</button><button className="btn plain" onClick={copy}>{copied ? 'Link copied' : 'Copy link'}</button></>;
@@ -48,13 +48,13 @@ export function YearGarden({ year, home }: { year: Told; home?: boolean }) {
 
   return (
     <div className="garden">
-      <canvas ref={canvas} tabIndex={0} role="img" aria-label={`A garden of 2026. ${alive} projects still growing, ${done} finished, ${dead} gone quiet. Use the arrow keys to walk and Enter to dig, or open the list.`} />
+      <canvas ref={canvas} tabIndex={0} role="img" aria-label={`A garden of 2026. ${alive} projects still growing, ${done} finished, ${dead} dead. Use the arrow keys to walk and Enter to dig, or open the list.`} />
       {intro && (
         <section className="intro">
           <h1 className={!home && year.user.length > 11 ? 'small' : ''}>{home ? 'Rest in Promises' : year.user}</h1>
           <div className="paper stack">
             {home ? <p className="lede">My 2026, as a garden. I started {many(projects.length, 'project')}. {dead} are buried here, {done} are finished, and {alive} are still growing. Click any of them to see its roots.</p>
-              : <p className="lede">{projects.length ? <>{many(projects.length, 'public project')} started in 2026. {dead} went quiet{done ? `, ${done} ${done === 1 ? 'is' : 'are'} finished,` : ''} and {alive} {alive === 1 ? 'is' : 'are'} still growing. Click any of them to see its roots.</> : <>No public projects started on GitHub in 2026. Maybe it was all private, or maybe it was a good year to rest.</>}</p>}
+              : <p className="lede">{projects.length ? <>{many(projects.length, 'public project')} started in 2026. {dead} {dead === 1 ? 'is' : 'are'} dead{done ? `, ${done} ${done === 1 ? 'is' : 'are'} finished,` : ''} and {alive} {alive === 1 ? 'is' : 'are'} still growing. Click any of them to see its roots.</> : <>No public projects started on GitHub in 2026. Maybe it was all private, or maybe it was a good year to rest.</>}</p>}
             <div className="row"><button className="btn" onClick={walk}>Walk the year</button>{home ? <button className="btn plain" onClick={() => { setIntro(false); show(); setGrow(true); }}>Grow yours from GitHub</button> : share}</div>
           </div>
         </section>
@@ -67,10 +67,10 @@ export function YearGarden({ year, home }: { year: Told; home?: boolean }) {
         </div>
       )}
       <div className="hud">
-        <Link href={list} className="tally" aria-label={`${alive} growing, ${done} finished, ${dead} quiet. See the list`}>
+        <Link href={list} className="tally" aria-label={`${alive} growing, ${done} finished, ${dead} dead. See the list`}>
           <span><Sprite art={{ of: 'plant', kind: 'oak', id: 'hud', days: 1 }} scale={2} /><b>{alive}</b> growing</span>
           {done > 0 && <span className="done"><b>{done}</b> finished</span>}
-          <span><Sprite art={{ of: 'grave', id: 'hud', carved: true }} scale={1} /><b>{dead}</b> quiet</span>
+          <span><Sprite art={{ of: 'grave', id: 'hud', carved: true }} scale={1} /><b>{dead}</b> dead</span>
         </Link>
         {!intro && !side && <><button className="btn" onClick={() => { show(); setGrow(true); }}>{home ? 'Grow yours' : 'Share, or grow yours'}</button><button className="btn plain again" onClick={walk}>Walk the year</button></>}
       </div>

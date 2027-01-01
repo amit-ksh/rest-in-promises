@@ -1,6 +1,6 @@
 /** One person's 2026 on GitHub, and the history under each project. Plain facts, no opinions. */
 export const YEAR = 2026;
-/** A project counts as quiet if nothing was pushed in the last three weeks of the year. */
+/** A project that was not delivered counts as dead if nothing was pushed in the last three weeks of the year. */
 export const QUIET_DAYS = 21;
 const DAY = 86400e3, START = Date.UTC(YEAR, 0, 1), END = Date.UTC(YEAR + 1, 0, 1);
 
@@ -13,6 +13,11 @@ export type Mark = { at: string; words: string; commits: number; gap?: number; i
 export type Roots = { days: [number, number][]; marks: Mark[]; partial?: boolean };
 
 export const isQuiet = (pushed: string) => Date.parse(pushed) < END - QUIET_DAYS * DAY;
+/** Topics an owner can add to a repository on GitHub to say that it was delivered, not dropped. */
+export const DELIVERED = ['delivered', 'finished', 'completed'];
+/** Delivered wins, because finished projects are often archived too. Otherwise archived or not updated means dead. */
+export const fate = (r: { pushed: string; archived?: boolean; topics?: string[] }): Pick<Project, 'quiet' | 'done'> =>
+  r.topics?.some((t) => DELIVERED.includes(t.toLowerCase())) ? { quiet: false, done: true } : { quiet: !!r.archived || isQuiet(r.pushed) };
 /** The month a project is planted in, 0 to 11. Anything begun earlier stands in January. */
 export const monthOf = (p: Pick<Project, 'first'>) => new Date(Math.min(Math.max(Date.parse(p.first), START), END - 1)).getUTCMonth();
 export const dayOf = (iso: string) => Math.floor(Date.parse(iso) / DAY);
@@ -37,7 +42,7 @@ export function rootsOf(commits: Commit[], most = 7, partial = false): Roots {
   return { days, marks, ...(partial ? { partial } : {}) };
 }
 
-/** Dead, finished and growing. Only the gardener can say that something is finished; GitHub does not know. */
+/** Dead, finished and growing. Only the owner can say that something is finished: in data/mine.json, or with a topic on GitHub. */
 export const tally = (projects: Project[]) => ({ dead: projects.filter((p) => p.quiet).length, done: projects.filter((p) => p.done).length, alive: projects.filter((p) => !p.quiet && !p.done).length });
 
 /** How many days old a plant should look. More commits, bigger plant. */

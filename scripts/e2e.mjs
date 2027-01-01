@@ -15,14 +15,14 @@ const port = await new Promise((r) => { const s = createServer().listen(0, () =>
 const base = `http://localhost:${port}`;
 // Stands in for GitHub: one person with a busy project, a dropped one and one from another year.
 const commit = (d, w) => ({ committedDate: `${d}T10:00:00Z`, messageHeadline: w });
-const LOGS = { 'big-idea': [commit('2026-12-30', 'Ship it'), commit('2026-12-29', 'Almost there'), commit('2026-10-02', 'Start')], 'old-hope': [commit('2026-03-04', 'Fix the fix'), commit('2026-03-01', 'Hello world')] };
-const repo = (name, createdAt, pushedAt) => ({ name, url: `https://github.com/tess-ter/${name}`, description: null, createdAt, pushedAt, primaryLanguage: null, defaultBranchRef: { target: { oid: 'a', ...(LOGS[name] ?? [{}])[0], history: { totalCount: LOGS[name]?.length ?? 1 } } } });
+const LOGS = { 'big-idea': [commit('2026-12-30', 'Ship it'), commit('2026-12-29', 'Almost there'), commit('2026-10-02', 'Start')], 'old-hope': [commit('2026-03-04', 'Fix the fix'), commit('2026-03-01', 'Hello world')], locked: [commit('2026-12-30', 'Lock the door')], 'handed-over': [commit('2026-05-09', 'Hand over the keys')] };
+const repo = (name, createdAt, pushedAt, isArchived = false, topics = []) => ({ isArchived, repositoryTopics: { nodes: topics.map((t) => ({ topic: { name: t } })) }, name, url: `https://github.com/tess-ter/${name}`, description: null, createdAt, pushedAt, primaryLanguage: null, defaultBranchRef: { target: { oid: 'a', ...(LOGS[name] ?? [{}])[0], history: { totalCount: LOGS[name]?.length ?? 1 } } } });
 let asked = 0;
 const github = createHttp((q, r) => { let b = ''; q.on('data', (d) => (b += d)).on('end', () => {
   asked++; const { query } = JSON.parse(b), out = (data, errors) => r.end(JSON.stringify({ data, errors }));
   if (!/tess-ter/i.test(query)) return out({ user: null }, [{ type: 'NOT_FOUND', message: 'no' }]);
   if (query.includes('contributionsCollection')) return out({ user: Object.fromEntries(Array.from({ length: 12 }, (_, m) => [`m${m}`, { restrictedContributionsCount: 5, contributionCalendar: { totalContributions: 5 + m * 3 } }])) });
-  if (query.includes('search(')) return out({ user: { login: 'Tess-Ter' }, search: { nodes: [repo('big-idea', '2026-10-02T10:00:00Z', '2026-12-30T10:00:00Z'), repo('old-hope', '2026-03-01T10:00:00Z', '2026-03-04T10:00:00Z'), repo('ancient', '2024-03-01T10:00:00Z', '2026-12-30T10:00:00Z')] } });
+  if (query.includes('search(')) return out({ user: { login: 'Tess-Ter' }, search: { nodes: [repo('big-idea', '2026-10-02T10:00:00Z', '2026-12-30T10:00:00Z'), repo('old-hope', '2026-03-01T10:00:00Z', '2026-03-04T10:00:00Z'), repo('locked', '2026-12-01T10:00:00Z', '2026-12-30T10:00:00Z', true), repo('handed-over', '2026-05-01T10:00:00Z', '2026-05-09T10:00:00Z', true, ['delivered']), repo('ancient', '2024-03-01T10:00:00Z', '2026-12-30T10:00:00Z')] } });
   const names = [...query.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);
   if (query.includes('pageInfo')) { const l = LOGS[names[0]]; return out({ repository: { isPrivate: false, defaultBranchRef: { target: { oid: 'a', history: { totalCount: l.length, pageInfo: { hasNextPage: false }, nodes: l } } } } }); }
   out(Object.fromEntries(names.map((n, i) => [`r${i}`, { object: { history: { nodes: LOGS[n].slice(-1) } } }])));
@@ -137,13 +137,13 @@ try {
   await c.goto(`${base}/?hour=11#lumen`); await c.reload(); await c.waitForSelector('text=Last words'); ok('a link can open one project', (await c.locator('.roots li').count()) === 7);
   ok('no root label is cut off', await c.evaluate(() => [...document.querySelectorAll('.roots .when')].every((e) => e.scrollWidth <= e.clientWidth + 1)));
   await c.keyboard.press('Escape'); await c.click('text=Grow yours'); await c.fill('#gh', 'not a name!'); await c.click('text=Grow mine'); await c.waitForSelector('text=does not look like a GitHub name'); ok('refuses a wrong name', true);
-  asked = 0; await c.fill('#gh', 'https://github.com/tess-ter?tab=repositories'); await c.click('text=Grow mine'); await c.waitForURL('**/u/tess-ter'); await c.waitForSelector('text=2 public projects started in 2026. 1 went quiet and 1 is still growing');
+  asked = 0; await c.fill('#gh', 'https://github.com/tess-ter?tab=repositories'); await c.click('text=Grow mine'); await c.waitForURL('**/u/tess-ter'); await c.waitForSelector('text=4 public projects started in 2026. 2 are dead, 1 is finished, and 1 is still growing');
   ok('grows a garden from a GitHub link', true); ok('asks GitHub only once', asked === 3); await shot(c, 'person-desktop');
   await c.goto(`${base}/u/tess-ter#big-idea`); await c.reload(); await c.waitForSelector('text=Ship it'); ok('roots say how long it was quiet', await c.isVisible('text=After 87 quiet days'));
   await b.goto(`${base}/u/tess-ter?hour=11#old-hope`); await b.waitForSelector('text=Hello world'); await shot(b, 'roots-phone');
   await b.goto(`${base}/?hour=11`); await b.waitForSelector('text=Walk the year'); await shot(b, 'year-phone');
   await c.goto(`${base}/u/tess-ter/list`); await c.waitForSelector('text=old-hope'); await shot(c, 'person-list');
-  await c.goto(`${base}/u/amit-ksh`); await c.waitForSelector('text=10 went quiet, 3 are finished, and 24 are still growing'); ok('finished projects are counted', true);
+  await c.goto(`${base}/u/amit-ksh`); await c.waitForSelector('text=10 are dead, 3 are finished, and 24 are still growing'); ok('finished projects are counted', true);
   const theirs = await (await fetch(`${base}/u/tess-ter`)).text(); ok('a shared garden has its own card and stays out of search', theirs.includes(`${base}/card/gh-tess-ter`) && /name="robots" content="noindex/.test(theirs));
   ok('unknown GitHub names are a 404', (await fetch(`${base}/u/nobody-here`)).status === 404 && (await fetch(`${base}/u/..%2F..`)).status === 404);
   ok('roots of unknown projects are empty', (await (await fetch(`${base}/api/roots?user=amit-ksh&repo=constructor`)).json()).roots === null);

@@ -3,7 +3,7 @@ import { isUser, readRoots } from '@/lib/github';
 import { mine, quiet, roots } from '@/lib/mine';
 import { SOIL, drawRoots } from '@/lib/roots';
 import { yardOf } from '@/lib/yard';
-import { isQuiet, monthOf, rootsOf, tally } from '@/lib/year';
+import { fate, isQuiet, monthOf, rootsOf, tally } from '@/lib/year';
 
 const c = (day: string, words: string) => ({ at: `${day}T12:00:00Z`, words });
 
@@ -33,6 +33,15 @@ describe('roots', () => {
 });
 describe('the year', () => {
   it('calls a project quiet after three weeks without a push', () => { expect(isQuiet('2026-12-10T23:59:59Z')).toBe(true); expect(isQuiet('2026-12-11T00:00:00Z')).toBe(false); });
+  it('decides who is dead from the state of the repository', () => {
+    const now = '2026-12-31T00:00:00Z', old = '2026-09-01T00:00:00Z';
+    expect(fate({ pushed: now })).toEqual({ quiet: false });
+    expect(fate({ pushed: old })).toEqual({ quiet: true });
+    expect(fate({ pushed: now, archived: true })).toEqual({ quiet: true });
+    expect(fate({ pushed: old, topics: ['game', 'Delivered'] })).toEqual({ quiet: false, done: true });
+    expect(fate({ pushed: old, archived: true, topics: ['finished'] })).toEqual({ quiet: false, done: true });
+    expect(fate({ pushed: old, topics: ['undelivered'] })).toEqual({ quiet: true });
+  });
   it('puts older projects in January', () => { expect(monthOf({ first: '2025-12-15T00:00:00Z' })).toBe(0); expect(monthOf({ first: '2026-12-31T23:59:59Z' })).toBe(11); });
   it('gives every project its own spot, off the path', () => {
     const y = yardOf(mine.projects, mine.months), at = mine.projects.map((_, i) => y.spots[i]);

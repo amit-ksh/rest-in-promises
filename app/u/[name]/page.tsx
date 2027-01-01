@@ -16,7 +16,7 @@ const find = cache(async (name: string): Promise<{ year?: Year | null; error?: s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { year } = await find((await params).name);
   if (!year) return { title: 'No such garden', robots: { index: false } };
-  const { dead, done, alive } = tally(year.projects), title = `The 2026 garden of ${year.user}`, description = `${year.projects.length} projects started. ${dead} went quiet, ${done ? `${done} finished, ` : ''}${alive} still growing.`, images = [`/card/gh-${year.user.toLowerCase()}`];
+  const { dead, done, alive } = tally(year.projects), title = `The 2026 garden of ${year.user}`, description = `${year.projects.length} projects started. ${dead} dead, ${done ? `${done} finished, ` : ''}${alive} still growing.`, images = [`/card/gh-${year.user.toLowerCase()}`];
   // Made by typing a name, so search engines are asked to leave it out.
   return { title, description, robots: { index: false }, openGraph: { title, description, images }, twitter: { card: 'summary_large_image', title, description, images } };
 }

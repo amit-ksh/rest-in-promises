@@ -29,7 +29,7 @@ export function YearList({ year, garden }: { year: Told; garden: string }) {
                   {p.about && <p>{p.about}</p>}
                   {year.memories?.[p.name] && <p>{year.memories[p.name]}</p>}
                   {year.epitaphs?.[p.name] && <p><q>{year.epitaphs[p.name]}</q></p>}
-                  <p className="note">{on(p.first)} to {on(p.last)}, {many(p.commits, 'commit')}. {p.quiet ? 'Gone quiet' : p.done ? 'Finished' : 'Still growing'}</p>
+                  <p className="note">{on(p.first)} to {on(p.last)}, {many(p.commits, 'commit')}. {p.quiet ? 'Dead' : p.done ? 'Finished' : 'Still growing'}</p>
                 </div>
               </li>
             ))}</ul>}

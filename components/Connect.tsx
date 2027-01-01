@@ -17,6 +17,7 @@ export function Connect({ label = 'Grow mine' }: { label?: string }) {
       <div className="join"><input id="gh" value={name} onChange={(e) => setName(e.target.value)} placeholder="octocat" autoComplete="off" autoCapitalize="none" spellCheck={false} /><button className="btn" disabled={busy}>{busy ? 'Growing…' : label}</button></div>
       <p className="error" role="alert">{error}</p>
       <p className="note">It reads your public projects from 2026. No sign-in, and nothing is stored.</p>
+      <p className="note">Finished a project? Add the topic <b>delivered</b> to it on GitHub, or it may get a grave.</p>
     </form>
   );
 }
