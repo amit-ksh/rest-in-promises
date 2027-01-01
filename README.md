@@ -1,11 +1,11 @@
 # Rest in Promises
 
-One shared pixel garden for everyone's 2027 resolutions. Yours starts as a young twig and grows every day you keep it. On a day you have not watered it yet, it dries out. Miss a day and it becomes a tombstone on the same spot.
+My 2026 as a pixel garden you can walk through. I started 37 public projects. 10 are graves, 3 are finished, and 24 are still growing. Click any of them to see its roots: its real commit history, going down through time.
 
-- **Walk around.** Tap or use the arrow keys, and open any plant to read its diary.
-- **Post updates.** Each day you water, you can add a short line that appears above your plant.
-- **Hide your resolution.** Your browser locks it, and only you can read it until you reveal it.
-- **Add your X handle** and dare friends. Their plants grow next to yours.
+- **Walk the year.** One path from January to December. Busy months are green, quiet ones are bare.
+- **Dig.** Every project has roots, with its first commit, its busiest day and its last words.
+- **Grow yours.** Type a GitHub name to get a garden of your own 2026, with a link and a picture to share.
+- **Plant 2027.** The gate at the end leads to a shared garden. Plant a resolution as a twig and water it daily. Miss a day and it becomes a tombstone.
 
 **Play it:** https://rest-in-promises.amit-ksh.workers.dev
 
@@ -39,17 +39,22 @@ Each record costs one signature fee, paid by that wallet. `DAILY_CAP` limits how
 
 Put `GEMINI_API_KEY` in `.env.local`. Gemini writes the epitaphs and screens names and resolutions before they become permanent. If the main model is busy, a faster one steps in. If both are, templates and a word filter take over. The free tier allows only a few requests a minute, so check your limits before a launch.
 
+### Let visitors grow a garden
+
+Put a `GITHUB_TOKEN` in `.env.local`. Make a fine-grained token that can only read public repositories. Without it, your own 2026 garden still works, and only `/u/<name>` is off.
+
 ### Use your own 2026
 
 ```
 npm run graveyard -- your-github-name
 ```
 
-This rebuilds `data/graveyard-2026.json` from public GitHub history. Then write your own jokes in `data/epitaphs.json`, and list any project that does not belong under `skip`.
+This rebuilds `data/year-2026.json` from public GitHub history. It uses `GITHUB_TOKEN`, or the `gh` tool if you are signed in. Then put your own words in `data/mine.json`: `moments` by month (0 is January, 12 is the gate at the end), `notes`, `memories`, `finished` and `epitaphs` by project, and under `skip` any project that does not belong.
 
 ## How it works
 
-- **Solana is the only database.** Planting, watering, carving a stone, changing a handle and revealing a secret are each one memo transaction. The server reads them back with `getSignaturesForAddress` and replays them through the rules in `lib/game.ts`.
+- **The 2026 garden is plain GitHub data.** `lib/github.ts` reads it, `lib/year.ts` picks the days worth showing, `lib/yard.ts` lays out the map and `lib/roots.ts` draws the roots. Private work is never counted.
+- **Solana is the only database for 2027.** Planting, watering, carving a stone, changing a handle and revealing a secret are each one memo transaction. The server reads them back with `getSignaturesForAddress` and replays them through the rules in `lib/game.ts`.
 - **Nobody can backdate a day.** The rules use Solana's block time. A record for a missed day is ignored, even if the site's owner writes it.
 - **No wallet needed.** The browser makes an ed25519 key and signs each move. The sponsor wallet pays.
 - **Hidden resolutions stay hidden.** The text is encrypted in the browser with a key made from the player's own key. Revealing it publishes that one key, so anyone can check it is the text from day 1. See `lib/seal.ts`.
@@ -83,6 +88,7 @@ npm run build && npm run e2e
 
 ## Known limits
 
+- A visitor’s garden covers up to 100 repositories from the year and shows up to 48 projects. Roots read the newest 500 commits, plus the very first.
 - Share cards leave out names and epitaphs in scripts whose letters join, such as Devanagari and Arabic, because the image library misdraws them. The pages show them correctly.
 - Nobody checks that an X handle belongs to the person who typed it, so the site says "not verified" next to it.
 - The garden shows up to 3,000 plants.

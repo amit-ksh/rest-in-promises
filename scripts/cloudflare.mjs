@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 
-const SECRETS = ['SPONSOR_SECRET_KEY', 'GEMINI_API_KEY', 'SOLANA_RPC_URL', 'HIDDEN_PLAYERS'];
+const SECRETS = ['SPONSOR_SECRET_KEY', 'GEMINI_API_KEY', 'SOLANA_RPC_URL', 'HIDDEN_PLAYERS', 'GITHUB_TOKEN'];
 const local = existsSync('.env.local') ? parseEnv(readFileSync('.env.local', 'utf8')) : {};
 const secrets = Object.fromEntries(SECRETS.filter((k) => local[k]).map((k) => [k, local[k]]));
 if (!secrets.SOLANA_RPC_URL) {
@@ -35,7 +35,7 @@ try {
   for (const f of readdirSync(out, { recursive: true, withFileTypes: true })) {
     if (!f.isFile()) continue;
     const text = readFileSync(join(f.parentPath, f.name), 'latin1');
-    for (const k of ['SPONSOR_SECRET_KEY', 'GEMINI_API_KEY']) if (secrets[k] && text.includes(secrets[k])) throw new Error(`${k} is inside ${f.name}. Nothing was uploaded.`);
+    for (const k of ['SPONSOR_SECRET_KEY', 'GEMINI_API_KEY', 'GITHUB_TOKEN']) if (secrets[k] && text.includes(secrets[k])) throw new Error(`${k} is inside ${f.name}. Nothing was uploaded.`);
   }
   console.log('No keys in the build.');
   if (process.argv.includes('--build')) console.log(`Built in ${dir}`);

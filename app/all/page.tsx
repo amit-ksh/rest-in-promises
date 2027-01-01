@@ -31,7 +31,7 @@ export default async function Page() {
       <h2>{s.dead} dead</h2>
       {graves.length ? <ul className="everyone">{graves.map((p) => <Row key={p.id} p={p} now={s.now} />)}</ul> : <p>No tombstones yet. Give it until the second Friday of January.</p>}
       {s.total > s.plants.length && <p>Showing the first {s.plants.length} of {s.total}.</p>}
-      <p className="more"><Link className="btn" href="/">Walk in the garden</Link></p>
+      <p className="more"><Link className="btn" href="/garden">Walk in the garden</Link></p>
     </div></section>
   );
 }

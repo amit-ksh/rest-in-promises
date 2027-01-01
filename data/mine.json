@@ -1,0 +1,60 @@
+{
+  "skip": [
+    "admin-datareel"
+  ],
+  "finished": {
+    "emote-exchange": "Finished. I built everything I set out to build.",
+    "kanta": "Finished. I built everything I set out to build.",
+    "daily-peak": "Finished. It is on Reddit, up for review."
+  },
+  "moments": {
+    "0": "I felt stuck in one place and one time, not able to move anywhere. I doubted myself. I thought I was not good enough.",
+    "9": "I started building. I told myself I had to at least give it a try. It felt like moving on to the next stage of my life.",
+    "11": "No wins this year. I am still a little afraid of failure, and I don’t like it, but I keep going. Even one success will be worth it.",
+    "12": "I hope I win, and I am going to give it my all."
+  },
+  "notes": [
+    [
+      "The best part",
+      "I started to believe in myself."
+    ],
+    [
+      "The lucky part",
+      "I got a referral, for the first time in my life."
+    ],
+    [
+      "The worst part",
+      "For most of the year I felt stuck, not able to move anywhere."
+    ],
+    [
+      "What I learned",
+      "At work, the technical side of cable engineering. Building a SaaS was a long-time goal of mine, and now I know what goes into one. I will release one for the first time in my life."
+    ],
+    [
+      "What I let go",
+      "I liked these projects at first. But things are changing so fast that they stopped being relevant, so I let them go."
+    ],
+    [
+      "Next year",
+      "I hope I win, and I am going to give it my all."
+    ]
+  ],
+  "memories": {
+    "klarity": "One of the projects I am proud of.",
+    "waylore": "One of the projects I am proud of.",
+    "neon-sisters": "A game I made, and I am proud of it.",
+    "groove-fist": "A game I made, and I am proud of it."
+  },
+  "epitaphs": {
+    "webmcp-audio-studio": "It got a logo. Then it got quiet.",
+    "archforge": "First they took the favicon. Then everything went minimal.",
+    "dev-webmcp": "Nine commits. It never saw a tenth.",
+    "skill-browser": "Enabled devtools in production, and was never seen again.",
+    "veyd": "Its last act was to fix empty chat responses. No further response.",
+    "kiro-jp": "Taken one commit short of a hundred.",
+    "hush": "It was called hush. It has been very good at it.",
+    "plinth": "It found discounts that lose money. It stopped before the sale.",
+    "lumen": "414 commits. The last one added the demo video. Then, lights out.",
+    "netlify-unwrapped": "Gained a music toggle. Chose silence."
+  }
+}

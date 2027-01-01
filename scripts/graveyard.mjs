@@ -1,26 +1,23 @@
-// Builds data/graveyard-2026.json from public GitHub facts: npm run graveyard -- <username>
-// Nothing here is written by AI. Jokes live in data/epitaphs.json, which this never touches.
+// Saves your own 2026 from public GitHub history: npm run graveyard -- <username>
+// It uses GITHUB_TOKEN if that is set, or else the GitHub command line tool, `gh`, where you are signed in.
+// Nothing here is written by AI. Your jokes and memories live in data/mine.json, which this never touches.
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { register } from 'node:module';
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (s.startsWith('.')) return next(s + '.ts', c); throw e; } }`));
+const { readRoots, readYear } = await import('../lib/github.ts');
 
-const user = process.argv[2] ?? 'amit-ksh';
-const YEAR = '2026', QUIET_DAYS = 21, DAY = 86400e3;
-const api = async (path) => {
-  const headers = { 'user-agent': 'graveyard-script', ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) };
-  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`GitHub ${res.status} for ${path}`);
-  return { body: await res.json(), pages: Number(/[?&]page=(\d+)>; rel="last"/.exec(res.headers.get('link') ?? '')?.[1] ?? 1) };
+const user = process.argv[2] ?? 'amit-ksh', token = process.env.GITHUB_TOKEN;
+const ask = async (query) => {
+  const { data, errors } = token ? await (await fetch('https://api.github.com/graphql', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'user-agent': 'rest-in-promises' }, body: JSON.stringify({ query }) })).json()
+    : JSON.parse(execFileSync('gh', ['api', 'graphql', '--input', '-'], { input: JSON.stringify({ query }), maxBuffer: 1e8 }));
+  if (errors) console.warn(errors[0].message);
+  return data;
 };
-const asOf = new Date();
-const { body: repos } = await api(`/users/${user}/repos?per_page=100&sort=pushed`);
-const quiet = repos.filter((r) => !r.fork && !r.private && r.created_at.startsWith(YEAR));
-const rows = [];
-await Promise.all(quiet.map(async (r) => {
-  if (asOf - new Date(r.pushed_at) < QUIET_DAYS * DAY) return;
-  const { body: head, pages: commits } = await api(`/repos/${user}/${r.name}/commits?per_page=1`);
-  const { body: tail } = commits > 1 ? await api(`/repos/${user}/${r.name}/commits?per_page=1&page=${commits}`) : { body: head };
-  rows.push({ name: r.name, url: r.html_url, description: r.description, commits, first: tail[0].commit.author.date, last: head[0].commit.author.date, lastWords: head[0].commit.message.split('\n')[0] });
-}));
-rows.sort((a, b) => a.last.localeCompare(b.last));
-writeFileSync('data/graveyard-2026.json', JSON.stringify({ user, asOf: asOf.toISOString(), quietDays: QUIET_DAYS, made: quiet.length, rows }, null, 2) + '\n');
-console.log(`${rows.length} of ${quiet.length} projects from ${YEAR} have been quiet for ${QUIET_DAYS} days.`);
-for (const r of rows) console.log(`- ${r.name}: ${r.commits} commits, ${r.first.slice(0, 10)} to ${r.last.slice(0, 10)}`);
+const year = await readYear(ask, user);
+if (!year) throw new Error(`GitHub has no user called ${user}`);
+const roots = {};
+for (const p of year.projects) roots[p.name] = await readRoots(ask, user, p.name, 20);
+writeFileSync('data/year-2026.json', JSON.stringify({ asOf: new Date().toISOString(), ...year, roots }) + '\n');
+console.log(`${year.projects.length} projects, ${year.projects.filter((p) => p.quiet).length} of them quiet. By month: ${year.months.join(', ')}`);
+for (const p of year.projects) console.log(`${p.quiet ? 'quiet ' : 'active'} ${p.name}: ${p.commits} commits, ${p.first.slice(0, 10)} to ${p.last.slice(0, 10)}, ${roots[p.name]?.days.length} active days`);

@@ -32,7 +32,7 @@ export function Garden({ first, focus, inviter, old }: Props) {
 
   const go = useCallback((id?: string) => {
     setGrave(undefined); setMode('look');
-    const to = id ? `/p/${id}` : '/';
+    const to = id ? `/p/${id}` : '/garden';
     if (location.pathname !== to) history.pushState(null, '', to);
   }, []);
   const refresh = useCallback(async () => {
@@ -82,7 +82,7 @@ export function Garden({ first, focus, inviter, old }: Props) {
   useEffect(() => { if (mode === 'form' && spot !== undefined) stage.current!.lookAtSpot(spot); }, [mode, spot]);
   useEffect(() => { if (open) panel.current?.focus({ preventScroll: true }); }, [open, selected, grave]);
   useEffect(() => {
-    if (!selected) { document.title = 'Rest in Promises'; return; }
+    if (!selected) { document.title = '2027 garden | Rest in Promises'; return; }
     let live = true;
     fetch(`/api/player/${selected}`).then((r) => r.json()).then((d: { player: Detail | null }) => { if (live && d.player) { setDetail(d.player); document.title = `${d.player.name} | Rest in Promises`; } }).catch(() => {});
     return () => { live = false; };
@@ -106,10 +106,10 @@ export function Garden({ first, focus, inviter, old }: Props) {
       <canvas ref={canvas} tabIndex={0} role="img" aria-label={`The garden. ${s.alive} resolutions alive, ${s.dead} dead. Use the arrow keys to walk and Enter to look closer, or open the list of everyone.`} />
       {intro && (
         <section className="intro">
-          <h1>Rest in Promises</h1>
+          <h1>2027, so far</h1>
           <div className="paper stack">
             {dare ? <p className="lede">{dare.name} dares you. {dare.alive ? `Their ${dare.kind} is on day ${dare.days}.` : 'Their plant is already dead.'} Plant your own resolution next to it, water it every day, and see who lasts.</p>
-              : <p className="lede">One garden for everyone&rsquo;s 2027 resolutions. Yours starts as a twig and grows every day you keep it. Miss a day and it becomes a tombstone.</p>}
+              : <p className="lede">This part of the garden is for everyone&rsquo;s 2027 resolutions. Yours starts as a twig and grows every day you keep it. Miss a day and it becomes a tombstone.</p>}
             {count && <p className="soon">{count}</p>}
             <div className="row">
               {mine ? <button className="btn" onClick={() => go(mine.id)}>{!mine.alive ? 'Visit my grave' : mine.watered ? 'Visit my plant' : 'Water my plant'}</button> : <button className="btn" onClick={() => start()}>{dare ? `Outlast ${dare.name}` : 'Plant mine'}</button>}
@@ -156,7 +156,7 @@ export function Garden({ first, focus, inviter, old }: Props) {
               <Stone id={old[grave].name} name={old[grave].name} lines={old[grave].lines} epitaph={old[grave].epitaph} old />
               <p>One of {old.length} projects the gardener started and abandoned in 2026.</p>
               <p>{old[grave].commits} {old[grave].commits === 1 ? 'commit' : 'commits'}. Last words: <q>{old[grave].lastWords}</q></p>
-              <div className="row"><a className="btn plain" href={old[grave].url}>See it on GitHub</a><Link className="btn plain" href="/2026">All of 2026</Link></div>
+              <div className="row"><a className="btn plain" href={old[grave].url}>See it on GitHub</a><Link className="btn plain" href="/">Walk through my 2026</Link></div>
             </div>
           )}
         </aside>

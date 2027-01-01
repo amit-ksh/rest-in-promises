@@ -10,7 +10,11 @@ export default async function Page() {
   return (
     <section className="page"><div className="wrap prose">
       <h1>How it works</h1>
-      <h2>The rules</h2>
+      <h2>The 2026 garden</h2>
+      <p>It is a year on GitHub. Each project stands in the month it began. Busy months are green and quiet ones are bare. A bigger plant has more commits. If nothing was pushed in the last three weeks of the year, the project is a grave. In my own garden, a gold star marks the ones I finished.</p>
+      <p>Click one to see its roots. They go down through time: the first commit is near the surface and the latest is at the tip. Every day with work grows at least one side root.</p>
+      <p>To grow yours, type your GitHub name. The site reads public projects only, needs no sign-in and stores nothing. Anyone can open the garden of any public GitHub name, and search engines are asked not to list them.</p>
+      <h2>The 2027 garden</h2>
       <ul>
         <li>Pick a free patch and plant your resolution. That is day 1, and it starts as a twig.</li>
         <li>Water it once each day, before midnight where you were when you planted. You get ten extra minutes because Solana needs a moment. Add a short update if you like, and it appears above your plant.</li>
@@ -31,7 +35,7 @@ export default async function Page() {
       <h2>What is public</h2>
       <p>Your nickname, time zone, updates, check-in times, X handle, cause of death and epitaph are public, and so is your resolution unless you hide it. On Solana they cannot be deleted, even if you later remove a handle from the garden. Nobody checks that an X handle belongs to the person who typed it.</p>
       <p>Before anything is saved, Gemini screens the text. Your excuse is sent to Gemini too, and this site does not store it.</p>
-      <p><Link className="btn" href="/">Back to the garden</Link></p>
+      <p><Link className="btn" href="/garden">Plant something for 2027</Link></p>
     </div></section>
   );
 }

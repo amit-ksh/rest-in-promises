@@ -6,6 +6,7 @@ export const tidy = (s: unknown) =>
 export const clip = (s: string, max: number) => [...s].slice(0, max).join('').trim();
 
 const RUDE = /\b(n[i1]gg(?:er|a)s?|f[a4]gg?[o0]ts?|k[i1]kes?|ch[i1]nks?|sp[i1]cs?|tr[a4]nn(?:y|ies)|r[e3]tards?|rap(?:e|ist)s?|c[u*]nts?)\b/i;
+export const rude = (s: string) => RUDE.test(s);
 const LINK = /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|io|xyz|app|dev|gg|me|co|in|ru|fun|link|site|online|shop)\b/i;
 
 export function objection(s: string): string | null {

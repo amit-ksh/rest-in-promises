@@ -6,8 +6,8 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
   title: { default: "Rest in Promises", template: "%s | Rest in Promises" },
-  description: 'One garden for everyone’s 2027 resolutions. Yours grows every day you keep it. Miss a day and it becomes a tombstone.',
-  openGraph: { images: ['/card/home'] },
+  description: 'A year of projects as a garden. The quiet ones are graves, the rest still grow. Dig to see their roots.',
+  openGraph: { images: ['/card/2026'] },
   twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { themeColor: '#2a1d2b', colorScheme: 'light', viewportFit: 'cover' };
@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <a className="skip" href="#main">Skip to content</a>
         <header className="top">
           <Link href="/" className="mark">Rest in Promises</Link>
-          <nav><Link href="/all">Everyone</Link><Link href="/2026">My 2026</Link><Link href="/how">How it works</Link></nav>
+          <nav><Link href="/">2026 garden</Link><Link href="/2026">My year</Link><Link href="/garden">2027 garden</Link><Link href="/how">How it works</Link></nav>
         </header>
         <main id="main">{children}</main>
       </body>

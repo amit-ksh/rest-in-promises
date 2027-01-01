@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createHttp } from 'node:http';
 import { createServer } from 'node:net';
 import { ed25519 } from '@noble/curves/ed25519.js';
 import bs58 from 'bs58';
@@ -12,8 +13,23 @@ mkdirSync(OUT, { recursive: true });
 rmSync(FILE, { force: true });
 const port = await new Promise((r) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); });
 const base = `http://localhost:${port}`;
+// Stands in for GitHub: one person with a busy project, a dropped one and one from another year.
+const commit = (d, w) => ({ committedDate: `${d}T10:00:00Z`, messageHeadline: w });
+const LOGS = { 'big-idea': [commit('2026-12-30', 'Ship it'), commit('2026-12-29', 'Almost there'), commit('2026-10-02', 'Start')], 'old-hope': [commit('2026-03-04', 'Fix the fix'), commit('2026-03-01', 'Hello world')] };
+const repo = (name, createdAt, pushedAt) => ({ name, url: `https://github.com/tess-ter/${name}`, description: null, createdAt, pushedAt, primaryLanguage: null, defaultBranchRef: { target: { oid: 'a', ...(LOGS[name] ?? [{}])[0], history: { totalCount: LOGS[name]?.length ?? 1 } } } });
+let asked = 0;
+const github = createHttp((q, r) => { let b = ''; q.on('data', (d) => (b += d)).on('end', () => {
+  asked++; const { query } = JSON.parse(b), out = (data, errors) => r.end(JSON.stringify({ data, errors }));
+  if (!/tess-ter/i.test(query)) return out({ user: null }, [{ type: 'NOT_FOUND', message: 'no' }]);
+  if (query.includes('contributionsCollection')) return out({ user: Object.fromEntries(Array.from({ length: 12 }, (_, m) => [`m${m}`, { restrictedContributionsCount: 5, contributionCalendar: { totalContributions: 5 + m * 3 } }])) });
+  if (query.includes('search(')) return out({ user: { login: 'Tess-Ter' }, search: { nodes: [repo('big-idea', '2026-10-02T10:00:00Z', '2026-12-30T10:00:00Z'), repo('old-hope', '2026-03-01T10:00:00Z', '2026-03-04T10:00:00Z'), repo('ancient', '2024-03-01T10:00:00Z', '2026-12-30T10:00:00Z')] } });
+  const names = [...query.matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);
+  if (query.includes('pageInfo')) { const l = LOGS[names[0]]; return out({ repository: { isPrivate: false, defaultBranchRef: { target: { oid: 'a', history: { totalCount: l.length, pageInfo: { hasNextPage: false }, nodes: l } } } } }); }
+  out(Object.fromEntries(names.map((n, i) => [`r${i}`, { object: { history: { nodes: LOGS[n].slice(-1) } } }])));
+}); });
+await new Promise((r) => github.listen(0, '127.0.0.1', r));
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
-  env: { ...process.env, PRACTICE_FILE: FILE, SPONSOR_SECRET_KEY: '', GEMINI_API_KEY: '', SITE_URL: base }, stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, PRACTICE_FILE: FILE, SPONSOR_SECRET_KEY: '', GEMINI_API_KEY: '', GITHUB_TOKEN: 'test', GITHUB_API: `http://127.0.0.1:${github.address().port}`, SITE_URL: base }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let log = ''; server.stdout.on('data', (d) => (log += d)); server.stderr.on('data', (d) => (log += d));
 const store = () => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : { offset: 0, rows: [] });
@@ -53,7 +69,7 @@ try {
   const tap = async (page, spot) => { await page.waitForTimeout(700); const q = await page.evaluate((n) => { const g = window.garden.screen(n), r = document.querySelector('canvas').getBoundingClientRect(); return { x: g.x + r.left, y: g.y + r.top }; }, spot); await page.mouse.click(q.x, q.y); };
   const plants = async () => (await (await fetch(`${base}/api/state`)).json()).plants;
 
-  await a.goto(`${base}/?hour=11`); await a.waitForTimeout(400); await shot(a, 'empty-desktop');
+  await a.goto(`${base}/garden?hour=11`); await a.waitForTimeout(400); await shot(a, 'empty-desktop');
   await a.click('text=Plant mine'); await a.waitForSelector('text=Tap a free patch'); await tap(a, 20);
   await a.waitForSelector('#resolution'); ok('tapping soil opens the form', true);
   await a.fill('#name', 'me@home'); await a.fill('#resolution', 'write every day'); await a.click('text=Sunflower'); await a.fill('#handle', 'https://x.com/night_owl?s=20');
@@ -63,7 +79,7 @@ try {
   const id = a.url().split('/p/')[1].split('?')[0];
   const me = (await plants())[0]; ok('it grows on the chosen spot, as the chosen plant', me.spot === 20 && me.kind === 'sunflower');
   ok('links to the X profile', (await a.getAttribute('text=@night_owl on X', 'href')) === 'https://x.com/night_owl');
-  ok('X post carries the dare link', decodeURIComponent(await a.getAttribute('text=Post on X', 'href')).includes(`/?from=${id}`));
+  ok('X post carries the dare link', decodeURIComponent(await a.getAttribute('text=Post on X', 'href')).includes(`/garden?from=${id}`));
   const key = await a.evaluate(() => localStorage.getItem('dbqd.key')); await shot(a, 'planted-desktop');
 
   await b.goto(`${base}/?from=${id}&hour=11`); await b.waitForSelector('text=Night Owl dares you'); await shot(b, 'dare-phone');
@@ -82,7 +98,7 @@ try {
   ok('no checking in early', (await act(crowd[0], { t: 'c', p: crowd[0].id, d: await day() + 1 })).status === 409);
 
   shift(24);
-  await a.goto(`${base}/?hour=11`); await a.waitForSelector('text=Water my plant'); await a.click('text=Water my plant'); await a.waitForSelector('text=before it becomes a tombstone'); await shot(a, 'thirsty-desktop');
+  await a.goto(`${base}/garden?hour=11`); await a.waitForSelector('text=Water my plant'); await a.click('text=Water my plant'); await a.waitForSelector('text=before it becomes a tombstone'); await shot(a, 'thirsty-desktop');
   await a.fill('#note', 'Wrote two bad pages'); await a.click('text=I did it. Water it'); await a.waitForSelector('.who >> text=Day 2'); await a.waitForSelector('.diary >> text=Wrote two bad pages'); ok('watering grows it and keeps the update', true);
   for (const c of crowd.slice(0, 5)) await act(c, { t: 'c', p: c.id, d: await day(), u: 'Done for today' });
   await act(crowd[2], { t: 'x', p: crowd[2].id, c: 'Sent a text instead', e: 'She meant to call. The line, like the resolution, went dead.' });
@@ -90,7 +106,7 @@ try {
   await a.reload(); await a.click('text=I did it. Water it'); await a.waitForSelector('.who >> text=Day 3'); ok('an update is optional', true);
   for (const c of crowd.slice(0, 2)) await act(c, { t: 'c', p: c.id, d: await day() });
 
-  await b.goto(`${base}/?hour=22`); await b.tap('text=Visit my grave'); await b.waitForSelector('#excuse'); ok('a missed day kills', true);
+  await b.goto(`${base}/garden?hour=22`); await b.tap('text=Visit my grave'); await b.waitForSelector('#excuse'); ok('a missed day kills', true);
   ok('the dead cannot check in', (await act(crowd[6], { t: 'c', p: crowd[6].id, d: await day() })).status === 409);
   await b.fill('#excuse', 'There was a sale on switches'); await b.tap('text=Write my epitaph');
   await b.waitForSelector('#epitaph'); ok('admits when Gemini is off', await b.isVisible('text=From a template'));
@@ -101,20 +117,38 @@ try {
 
   await a.goto(`${base}/p/${id}?hour=17.8`); await a.waitForSelector('text=8 planted because of you'); await shot(a, 'alive-desktop');
   await a.click('text=Change X handle'); await a.fill('#x', ''); await a.click('text=Save handle'); await a.waitForSelector('text=Changed X handle'); ok('a handle can be removed', !(await plants()).find((p) => p.id === id).handle);
-  await a.keyboard.press('Escape'); await a.waitForURL(`${base}/`); ok('Escape closes the panel', (await a.locator('.panel').count()) === 0);
+  await a.keyboard.press('Escape'); await a.waitForURL(`${base}/garden`); ok('Escape closes the panel', (await a.locator('.panel').count()) === 0);
   const c = await open(desk);
-  await c.goto(`${base}/?hour=23`); await c.click('text=Look around'); await tap(c, 20); await c.waitForSelector('text=Night Owl'); await c.waitForURL(`**/p/${id}`); ok('tapping a plant opens it and gives it a link', true); await shot(c, 'night-desktop');
-  await c.goBack(); await c.waitForURL(`${base}/?hour=23`); ok('the back button works', (await c.locator('.panel').count()) === 0);
-  await c.goto(`${base}/?hour=11`); await c.click('text=Look around'); await c.keyboard.down('ArrowRight'); await c.waitForTimeout(900); await c.keyboard.up('ArrowRight'); await c.keyboard.press('Enter'); await c.waitForSelector('text=See it on GitHub'); ok('the keyboard walks to an old grave and opens it', true); await shot(c, 'old-desktop');
-  await c.goto(base); await c.click('summary'); await c.fill('#key', key); await c.click('text=Find my plant'); await c.waitForURL(`**/p/${id}`);
+  await c.goto(`${base}/garden?hour=23`); await c.click('text=Look around'); await tap(c, 20); await c.waitForSelector('text=Night Owl'); await c.waitForURL(`**/p/${id}`); ok('tapping a plant opens it and gives it a link', true); await shot(c, 'night-desktop');
+  await c.goBack(); await c.waitForURL(`${base}/garden?hour=23`); ok('the back button works', (await c.locator('.panel').count()) === 0);
+  await c.goto(`${base}/garden?hour=11`); await c.click('text=Look around'); await c.keyboard.down('ArrowRight'); await c.waitForTimeout(900); await c.keyboard.up('ArrowRight'); await c.keyboard.press('Enter'); await c.waitForSelector('text=See it on GitHub'); ok('the keyboard walks to an old grave and opens it', true); await shot(c, 'old-desktop');
+  await c.goto(`${base}/garden`); await c.click('summary'); await c.fill('#key', key); await c.click('text=Find my plant'); await c.waitForURL(`**/p/${id}`);
   await c.waitForSelector('text=Copy my plant key'); ok('a plant key works in another browser', true);
   await c.click('text=I quit'); await c.fill('#excuse', 'My dad is in hospital'); await c.click('text=Write my epitaph');
   await c.waitForSelector('text=No joke for this one'); ok('does not joke about serious things', true);
   await c.click('text=I will keep going');
   for (const [p, n] of [['all', 'all'], ['2026', '2026'], ['how', 'how']]) { await c.goto(`${base}/${p}`); await c.waitForTimeout(200); await shot(c, `${n}-desktop`); await b.goto(`${base}/${p}`); await b.waitForTimeout(200); await shot(b, `${n}-phone`); }
+  // The 2026 garden.
+  await c.goto(`${base}/?hour=11`); await c.waitForSelector('text=My 2026, as a garden'); await shot(c, 'year-desktop');
+  await c.click('text=Walk the year'); await c.waitForSelector('.month >> text=January'); ok('the walk starts in January', true); await c.waitForSelector('.month >> text=February', { timeout: 20_000 }); ok('the walk goes on without animations', true);
+  const at = await c.evaluate(() => { const i = 8, g = window.garden; g.select(i); g.select(undefined); return i; }); await c.waitForTimeout(400);
+  const q = await c.evaluate((i) => { const g = window.garden.screen(i), r = document.querySelector('canvas').getBoundingClientRect(); return { x: g.x + r.left, y: g.y + r.top }; }, at); await c.mouse.click(q.x, q.y);
+  await c.waitForSelector('.roots li .when'); ok('clicking a project shows its roots', (await c.locator('.roots li').count()) >= 1 && c.url().includes('#')); await shot(c, 'roots-desktop');
+  await c.goto(`${base}/?hour=11#lumen`); await c.reload(); await c.waitForSelector('text=Last words'); ok('a link can open one project', (await c.locator('.roots li').count()) === 7);
+  ok('no root label is cut off', await c.evaluate(() => [...document.querySelectorAll('.roots .when')].every((e) => e.scrollWidth <= e.clientWidth + 1)));
+  await c.keyboard.press('Escape'); await c.click('text=Grow yours'); await c.fill('#gh', 'not a name!'); await c.click('text=Grow mine'); await c.waitForSelector('text=does not look like a GitHub name'); ok('refuses a wrong name', true);
+  asked = 0; await c.fill('#gh', 'https://github.com/tess-ter?tab=repositories'); await c.click('text=Grow mine'); await c.waitForURL('**/u/tess-ter'); await c.waitForSelector('text=2 public projects started in 2026. 1 went quiet and 1 is still growing');
+  ok('grows a garden from a GitHub link', true); ok('asks GitHub only once', asked === 3); await shot(c, 'person-desktop');
+  await c.goto(`${base}/u/tess-ter#big-idea`); await c.reload(); await c.waitForSelector('text=Ship it'); ok('roots say how long it was quiet', await c.isVisible('text=After 87 quiet days'));
+  await b.goto(`${base}/u/tess-ter?hour=11#old-hope`); await b.waitForSelector('text=Hello world'); await shot(b, 'roots-phone');
+  await b.goto(`${base}/?hour=11`); await b.waitForSelector('text=Walk the year'); await shot(b, 'year-phone');
+  await c.goto(`${base}/u/tess-ter/list`); await c.waitForSelector('text=old-hope'); await shot(c, 'person-list');
+  const theirs = await (await fetch(`${base}/u/tess-ter`)).text(); ok('a shared garden has its own card and stays out of search', theirs.includes(`${base}/card/gh-tess-ter`) && /name="robots" content="noindex/.test(theirs));
+  ok('unknown GitHub names are a 404', (await fetch(`${base}/u/nobody-here`)).status === 404 && (await fetch(`${base}/u/..%2F..`)).status === 404);
+  ok('roots of unknown projects are empty', (await (await fetch(`${base}/api/roots?user=amit-ksh&repo=constructor`)).json()).roots === null);
   ok('unknown plants are a 404', (await fetch(`${base}/p/nobody`)).status === 404);
   const dead = (await plants()).filter((p) => !p.alive);
-  for (const [name, card] of [['home', 'home'], ['2026', '2026'], ['alive', id], ['dead', dead.find((p) => p.name === 'Tess').id], ['hindi', crowd[5].id]]) {
+  for (const [name, card] of [['home', 'home'], ['2026', '2026'], ['person', 'gh-tess-ter'], ['alive', id], ['dead', dead.find((p) => p.name === 'Tess').id], ['hindi', crowd[5].id]]) {
     const r = await fetch(`${base}/card/${card}`); ok(`card ${name}`, r.ok && r.headers.get('content-type') === 'image/png');
     writeFileSync(`${OUT}/card-${name}.png`, Buffer.from(await r.arrayBuffer()));
   }
@@ -126,5 +160,5 @@ try {
   console.error(`FAILED after ${checks.length} checks:`, e.message, '\n--- server\n', log.slice(-1500));
   process.exitCode = 1;
 } finally {
-  await browser?.close(); server.kill(); rmSync(FILE, { force: true });
+  await browser?.close(); server.kill(); github.close(); rmSync(FILE, { force: true });
 }

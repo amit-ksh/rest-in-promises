@@ -50,7 +50,7 @@ export function PlantPanel({ p, detail, now, cluster, keys, onChange, onWater, o
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(''), 2000); } catch { setError('Your browser blocked copying. Copy the address bar instead.'); }
   };
 
-  const origin = typeof location === 'undefined' ? '' : location.origin, link = `${origin}/p/${p.id}`, invite = `${origin}/?from=${p.id}`;
+  const origin = typeof location === 'undefined' ? '' : location.origin, link = `${origin}/p/${p.id}`, invite = `${origin}/garden?from=${p.id}`;
   const what = secret ? 'my secret 2027 resolution' : `“${p.resolution}”`;
   const say = p.alive
     ? mine ? `Day ${p.days} of ${what}. My ${p.kind} is still alive.\n\nPlant yours next to it. Bet you die first.` : `${p.name}’s ${p.kind} is still alive on day ${p.days}. Who can outlast it?`
@@ -147,7 +147,7 @@ export function PlantPanel({ p, detail, now, cluster, keys, onChange, onWater, o
           </details>
           <button className="link" onClick={() => copy('key', keyText(keys!))}>{copied === 'key' ? 'Copied. Keep it private.' : 'Copy my plant key'}</button>
           {p.alive && <button className="link" onClick={() => setQuitting(true)}>I quit</button>}
-          {!p.alive && p.epitaph && <button className="link" onClick={() => { forgetKeys(); location.href = '/'; }}>Start again with a new twig</button>}
+          {!p.alive && p.epitaph && <button className="link" onClick={() => { forgetKeys(); location.href = '/garden'; }}>Start again with a new twig</button>}
         </section>
       )}
     </div>

@@ -10,9 +10,10 @@ const INK = 0x1000000;
 export class Px implements Sheet {
   readonly w: number; readonly h: number; readonly px: Uint32Array;
   constructor(w: number, h: number) { this.w = w; this.h = h; this.px = new Uint32Array(w * h); }
-  set(x: number, y: number, c: number) {
+  set(x: number, y: number, c: number): this {
     x = Math.round(x); y = Math.round(y);
     if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c | INK;
+    return this;
   }
   get(x: number, y: number) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.px[y * this.w + x] : 0; }
   rect(x: number, y: number, w: number, h: number, c: number) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c); return this; }
@@ -327,6 +328,15 @@ export function sign(lines: string[]): Px {
   p.rect(1, 1, w, h, WOOD[2]).rect(1, 1, w, 1, WOOD[3]).rect(1, h, w, 1, WOOD[1]);
   for (let y = 3; y < h; y += 4) for (let x = 1; x < w; x++) if (grain(x / 5, y, 4) > 0.55) p.set(x, y, 0x7d4f35);
   lines.forEach((s, i) => write(p, s, 1 + Math.round((w - wordWidth(s)) / 2), 4 + i * 8, 0xfff2dc));
+  return p.edge(0x2a1d2b);
+}
+/** A gold star on a stick, for something finished. */
+export const star = () => picture(['.....#.....', '....#w#....', '....#y#....', '.####y####.', '#wyyyyyyyo#', '.#wyyyyyo#.', '..#yyyyy#..', '..#yy#yo#..', '.#yy#.#oo#.', '.###.b.###.', '....#b#....', '....#b#....', '....#b#....', '....#b#....'], { '#': 0x2a1d2b, y: 0xffd35c, w: 0xfff6cf, o: 0xe09a2b, b: 0x8b5a3c });
+/** An empty wooden board on two legs. The words are drawn on top of it. */
+export function board(w: number, h: number): Px {
+  const p = new Px(w + 2, h + 11);
+  p.rect(6, h, 3, 9, WOOD[1]).rect(w - 8, h, 3, 9, WOOD[1]).rect(1, 1, w, h, WOOD[2]).rect(1, 1, w, 1, WOOD[3]).rect(1, h, w, 1, WOOD[1]);
+  for (let y = 3; y < h; y += 4) for (let x = 1; x < w; x++) if (grain(x / 5, y, 4) > 0.55) p.set(x, y, 0x7d4f35);
   return p.edge(0x2a1d2b);
 }
 export function lamp(): Px {
