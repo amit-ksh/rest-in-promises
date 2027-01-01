@@ -4,7 +4,7 @@ import { blight, paintGround } from '@/lib/ground';
 import * as P from '@/lib/pixels';
 import { BED_H, HEAD, MID, WIDTH, bedOf, bedTop, beds, heightOf, isSpot, landmarks, oldGraveAt, PER_BED, spotAt } from '@/lib/world';
 
-export type Garden = { plants: View[]; reserved: number[]; alive: number; dead: number; old: string[]; me?: string; selected?: string; picking: boolean; chosen?: number; hush?: boolean };
+export type Garden = { plants: View[]; reserved: number[]; alive: number; dead: number; old: string[]; me?: string; selected?: string; picking: boolean; chosen?: number; hush?: boolean; grave?: number };
 export type Hooks = { plant(id: string): void; old(i: number): void; spot(n: number): void; ground(): void; touched(): void };
 type Thing = { y: number; draw(c: CanvasRenderingContext2D): void };
 type Bit = { x: number; y: number; vx: number; vy: number; c: string; until: number; born: number; fall: number; size: number };
@@ -294,7 +294,7 @@ export class Stage {
       return;
     }
     const sel = this.find(this.g.selected), t = this.hover ?? this.near;
-    if (sel) ring(spotAt(sel.spot), '#fff6cf', 17, 9); else if (t) ring(t, '#fff6cf');
+    if (this.g.grave !== undefined) ring(oldGraveAt(this.g.grave), '#fff6cf', 17, 9); else if (sel) ring(spotAt(sel.spot), '#fff6cf', 17, 9); else if (t) ring(t, '#fff6cf');
   }
   private creatures(c: CanvasRenderingContext2D, clock: number, lights: { x: number; y: number; r: number }[]) {
     if (this.calm) return;
@@ -331,7 +331,8 @@ export class Stage {
       c.fillStyle = '#2a1d2b'; for (let i = 0; i < 5; i++) c.fillRect(q.x - (5 - i) * s, q.y + (i - 1) * s, (11 - i * 2) * s, s * 2); c.fillStyle = '#ffd35c'; for (let i = 0; i < 4; i++) c.fillRect(q.x - (3 - i) * s - 0, q.y + i * s, (7 - i * 2) * s, s);
     }
     if (this.g.picking) return;
-    for (const h of [this.hover, this.near]) if (h?.kind === 'plant') { const p = this.find(h.id); if (p) tag(p); } else if (h?.kind === 'old' && h === (this.hover ?? this.near)) { const q = at(h.x, h.y + 13); c.font = `${19 * d}px ${FONT}`; const w = c.measureText(this.g.old[h.i]).width + 14 * d; c.fillStyle = '#2a1d2bdd'; c.fillRect(Math.round(q.x - w / 2), Math.round(q.y - 11 * d), Math.round(w), 22 * d); c.fillStyle = '#fff8f0'; c.fillText(this.g.old[h.i], q.x, q.y + d); }
+    const open = this.g.grave !== undefined ? { kind: 'old' as const, i: this.g.grave, ...oldGraveAt(this.g.grave) } : undefined, close = open || this.g.selected ? undefined : this.near;
+    for (const h of [this.hover, open, close]) if (h?.kind === 'plant') { const p = this.find(h.id); if (p) tag(p); } else if (h?.kind === 'old' && h === (this.hover ?? open ?? close)) { const q = at(h.x, h.y + 13); c.font = `${19 * d}px ${FONT}`; const w = c.measureText(this.g.old[h.i]).width + 14 * d; c.fillStyle = '#2a1d2bdd'; c.fillRect(Math.round(q.x - w / 2), Math.round(q.y - 11 * d), Math.round(w), 22 * d); c.fillStyle = '#fff8f0'; c.fillText(this.g.old[h.i], q.x, q.y + d); }
     const sel = this.find(this.g.selected); if (sel) tag(sel);
 
     if (this.g.hush) return;

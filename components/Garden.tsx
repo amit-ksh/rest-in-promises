@@ -66,8 +66,8 @@ export function Garden({ first, focus, inviter, old }: Props) {
   }, []);
 
   useEffect(() => {
-    stage.current!.set({ plants: s.plants, reserved: s.reserved, alive: s.alive, dead: s.dead, old: old.map((o) => o.name), me: keys?.id, selected, picking: mode !== 'look', chosen: mode === 'form' ? spot : undefined, hush: intro && innerWidth <= 760 }, s.now);
-  }, [s, old, keys, selected, mode, spot, intro]);
+    stage.current!.set({ plants: s.plants, reserved: s.reserved, alive: s.alive, dead: s.dead, old: old.map((o) => o.name), me: keys?.id, selected, picking: mode !== 'look', chosen: mode === 'form' ? spot : undefined, hush: intro && innerWidth <= 760, grave }, s.now);
+  }, [s, old, keys, selected, mode, spot, intro, grave]);
 
   // Keep what you are looking at in the part of the screen that no panel covers.
   useEffect(() => {

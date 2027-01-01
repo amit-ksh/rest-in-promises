@@ -260,8 +260,8 @@ export function stone(seed: number, w = 22, h = 27, look: StoneLook = {}): Px {
     if (look.carved) for (let i = 0; i < 4; i++) { const half = [0.28, 0.18, 0.3, 0.22][i] * w; for (let x = -half; x < half; x++) if (grain(x + 30, i, k) > 0.18) p.set(mid + x, top + i * 3, r[0]); }
     else { p.line(mid, top - 2, mid, top + 7, r[1]).line(mid - 3, top + 1, mid + 3, top + 1, r[1]); }
   }
-  const moss = big ? (look.old ? 0.2 : 0.02) : look.old ? 0.27 : 0.06;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && blobs(x + 90, y, 4, k) * (0.45 + (y / h) * 0.75) > 0.86 - moss) p.set(ox + x, oy + y, grain(x, y, k) > 0.45 ? 0x4f9550 : 0x3a7746);
+  const moss = big ? (look.old ? 0.3 : 0.05) : look.old ? 0.27 : 0.06;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && (!big || y > h * 0.7) && blobs(x + 90, y, 4, k) * (0.45 + (y / h) * 0.75) > 0.86 - moss) p.set(ox + x, oy + y, grain(x, y, k) > 0.45 ? 0x4f9550 : 0x3a7746);
   if (look.old) { let cx = ox + w * (0.3 + (k % 40) / 100); for (let y = 0; y < h * 0.42; y++) { if (p.get(cx, oy + y)) p.set(cx, oy + y, r[0]); cx += grain(y, k) > 0.5 ? 1 : -0.6; } }
   return p.edge(0x252438);
 }

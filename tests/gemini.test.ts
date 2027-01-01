@@ -33,9 +33,18 @@ describe('epitaphs', () => {
   });
 });
 describe('screening', () => {
-  it('asks the fast model first and passes on a refusal', async () => {
-    answer = () => says({ ok: false });
-    expect(await moderate(['Ana', 'something nasty'])).toMatch(/different words/);
+  it('asks only the fast model when a text is fine', async () => {
+    answer = () => says({ problem: 'none', ok: true });
+    expect(await moderate(['Ana', 'run daily'])).toBeNull();
     expect(asked).toEqual(['fast']);
+  });
+  it('refuses when both models agree', async () => {
+    answer = () => says({ problem: 'hate', ok: false });
+    expect(await moderate(['Ana', 'something nasty'])).toMatch(/different words/);
+    expect(asked).toEqual(['fast', 'best']);
+  });
+  it('lets the best model overrule a wrong refusal', async () => {
+    answer = (m) => says({ problem: 'x', ok: m === 'best' });
+    expect(await moderate(['A huge sale on keyboards'])).toBeNull();
   });
 });
